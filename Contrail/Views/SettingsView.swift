@@ -11,6 +11,7 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var context
     @AppStorage(SettingsKeys.provider) private var provider: ProviderKind = .simulated
     @AppStorage(SettingsKeys.units) private var units: DistanceUnit = .miles
+    @AppStorage(PlaneTheme.storageKey) private var planeTheme: PlaneTheme = .classic
 
     @State private var apiKey = Keychain.string(for: SettingsKeys.rapidAPIKey) ?? ""
     @State private var testResult: String?
@@ -58,6 +59,35 @@ struct SettingsView: View {
                     } footer: {
                         Text("Your key is stored in the iOS Keychain on this device.")
                     }
+                }
+
+                Section {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 14) {
+                            ForEach(PlaneTheme.allCases) { theme in
+                                Button { planeTheme = theme } label: {
+                                    VStack(spacing: 6) {
+                                        PlaneIcon(theme: theme, size: 46, heading: 45)
+                                            .frame(width: 64, height: 64)
+                                            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                                .stroke(planeTheme == theme ? Color.accentColor : .clear, lineWidth: 2.5))
+                                        Text(theme.name)
+                                            .font(.caption)
+                                            .foregroundStyle(planeTheme == theme ? Color.accentColor : .secondary)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("\(theme.name) airplane")
+                                .accessibilityAddTraits(planeTheme == theme ? .isSelected : [])
+                            }
+                        }
+                        .padding(.vertical, 6)
+                    }
+                } header: {
+                    Text("Airplane")
+                } footer: {
+                    Text("Shown on the map, in your flights and in the live flight bar.")
                 }
 
                 Section("Units") {

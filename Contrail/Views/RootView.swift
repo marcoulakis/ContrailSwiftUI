@@ -95,8 +95,7 @@ private struct LiveFlightAccessory: View {
         Button(action: action) {
             TimelineView(.periodic(from: .now, by: 30)) { ctx in
                 HStack(spacing: 10) {
-                    Image(systemName: s.status.isAirborne ? "airplane" : "airplane.departure")
-                        .foregroundStyle(Tone.status(s).color)
+                    ThemedPlane(size: 24, heading: s.status.isAirborne ? 90 : 45)
                     VStack(alignment: .leading, spacing: 0) {
                         Text("\(FlightNumber.display(s.number))  \(s.departure.airport.code) → \(s.arrival.airport.code)")
                             .font(.subheadline.weight(.semibold))

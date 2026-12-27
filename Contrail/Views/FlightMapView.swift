@@ -73,13 +73,12 @@ struct PlaneMarker: View {
     var tint: Color = .accentColor
 
     var body: some View {
-        Image(systemName: "airplane")
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(tint)
-            // SF "airplane" points east; rotate so 0° = north.
-            .rotationEffect(.degrees(heading - 90))
-            .frame(width: 34, height: 34)
-            .background(.background, in: Circle())
-            .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
+        ThemedPlane(size: 34, heading: heading)
+            .shadow(color: .black.opacity(0.35), radius: 3, y: 2)
+            // Small status dot so delays stay visible whatever the livery.
+            .overlay(alignment: .bottomTrailing) {
+                Circle().fill(tint).frame(width: 9, height: 9)
+                    .overlay(Circle().stroke(.white, lineWidth: 1.5))
+            }
     }
 }

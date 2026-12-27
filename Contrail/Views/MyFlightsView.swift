@@ -110,7 +110,7 @@ struct FlightRow: View {
                 HStack(alignment: .firstTextBaseline) {
                     endpoint(s.departure, alignment: .leading)
                     Spacer()
-                    Image(systemName: "airplane").font(.footnote).foregroundStyle(.tertiary)
+                    ThemedPlane(size: 18, heading: 90)
                     Spacer()
                     endpoint(s.arrival, alignment: .trailing)
                 }
