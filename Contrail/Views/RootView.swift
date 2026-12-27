@@ -14,6 +14,7 @@ import SwiftData
 struct RootView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
     @Query(sort: \TrackedFlight.departureDate) private var flights: [TrackedFlight]
 
     var body: some View {
@@ -26,6 +27,7 @@ struct RootView: View {
                     .presentationDetents([AppState.peekDetent, .medium, .large], selection: $appState.detent)
                     .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                     .presentationDragIndicator(.visible)
+                    .modifier(DarkSheetBackground(isDark: colorScheme == .dark))
                     .interactiveDismissDisabled()
                     .sheet(isPresented: $appState.showingSettings) { SettingsView() }
             }
@@ -87,6 +89,27 @@ struct RootView: View {
         if args.contains("-openFirst"), let key = flights.first(where: { !$0.isPast() })?.key { appState.open(key) }
     }
     #endif
+}
+
+/// In dark mode the glass sheet lets the bright satellite map through, so the
+/// sheet gets a near-black, almost opaque background instead. Light mode keeps
+/// the system glass.
+private struct DarkSheetBackground: ViewModifier {
+    let isDark: Bool
+
+    func body(content: Content) -> some View {
+        if isDark {
+            content
+                .presentationBackground {
+                    ZStack {
+                        Rectangle().fill(.ultraThinMaterial)
+                        Color(red: 0.04, green: 0.04, blue: 0.06).opacity(0.94)
+                    }
+                }
+        } else {
+            content
+        }
+    }
 }
 
 /// iOS 26 tab bar behaviors, applied only where available.

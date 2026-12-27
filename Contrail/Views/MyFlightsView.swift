@@ -31,6 +31,7 @@ struct MyFlightsView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
             .overlay {
                 if active.isEmpty {
                     ContentUnavailableView {

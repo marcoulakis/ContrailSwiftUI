@@ -63,6 +63,7 @@ struct FlightDetailView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
         }
         .navigationTitle(FlightNumber.display(s.number))
         .navigationBarTitleDisplayMode(.inline)

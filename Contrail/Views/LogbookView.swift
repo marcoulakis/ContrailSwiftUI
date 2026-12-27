@@ -41,6 +41,7 @@ struct LogbookView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
             .overlay {
                 if stats.flightCount == 0 {
                     ContentUnavailableView("No Flights Yet",

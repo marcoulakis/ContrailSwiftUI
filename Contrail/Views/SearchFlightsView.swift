@@ -63,6 +63,7 @@ struct SearchFlightsView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
             .overlay {
                 if !query.trimmingCharacters(in: .whitespaces).isEmpty && results.isEmpty {
                     ContentUnavailableView.search(text: query)
@@ -180,6 +181,7 @@ struct FlightLookupView: View {
             }
         }
         .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
         .overlay {
             if searched && results.isEmpty && error == nil && !isSearching {
                 ContentUnavailableView("No Flights",
@@ -295,6 +297,7 @@ struct AirportView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
             .navigationTitle(airport.iata)
             .navigationBarTitleDisplayMode(.inline)
         } else {
