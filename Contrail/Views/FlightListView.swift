@@ -12,14 +12,15 @@ struct FlightListView: View {
     @Query(sort: \TrackedFlight.departureDate) private var flights: [TrackedFlight]
 
     var body: some View {
-        let upcoming = flights.filter { !$0.isPast() }
-        let past = Array(flights.filter { $0.isPast() }.reversed())
+        let active = flights.filter { !$0.isPast() }
+        let now = active.filter { $0.isCurrent() }
+        let upcoming = active.filter { !$0.isCurrent() }
 
         ScrollView {
             VStack(alignment: .leading, spacing: CT.Space.m) {
                 header
 
-                if flights.isEmpty {
+                if active.isEmpty {
                     EmptyStateView(icon: "airplane.departure",
                                    title: "Nothing on the radar",
                                    message: "Add a flight by its number to follow gates, delays and the route live.",
@@ -27,25 +28,18 @@ struct FlightListView: View {
                         .ctCard()
                 }
 
-                if !upcoming.isEmpty {
-                    Overline(text: "Upcoming · \(upcoming.count)").padding(.top, CT.Space.s)
-                    ForEach(upcoming, id: \.key) { flight in
-                        row(flight)
-                    }
-                }
-
-                if !past.isEmpty {
-                    HStack {
-                        Overline(text: "Recent")
-                        Spacer()
-                        Button("Logbook") { appState.showingLogbook = true }
-                            .font(CT.Typography.captionStrong)
-                            .foregroundStyle(CT.Palette.brand)
+                if !now.isEmpty {
+                    HStack(spacing: CT.Space.s) {
+                        Circle().fill(CT.Palette.onTime).frame(width: 7, height: 7)
+                        Overline(text: "Now · \(now.count)")
                     }
                     .padding(.top, CT.Space.s)
-                    ForEach(past.prefix(5), id: \.key) { flight in
-                        row(flight)
-                    }
+                    ForEach(now, id: \.key) { row($0) }
+                }
+
+                if !upcoming.isEmpty {
+                    Overline(text: "Upcoming · \(upcoming.count)").padding(.top, CT.Space.s)
+                    ForEach(upcoming, id: \.key) { row($0) }
                 }
             }
             .padding(.horizontal, CT.Space.l)
@@ -60,11 +54,10 @@ struct FlightListView: View {
         HStack(spacing: CT.Space.s) {
             VStack(alignment: .leading, spacing: 0) {
                 Overline(text: Date.now.formatted(.dateTime.weekday(.wide).day().month()))
-                Text("Trips").font(CT.Typography.title).foregroundStyle(CT.Palette.textPrimary)
+                Text("My Flights").font(CT.Typography.title).foregroundStyle(CT.Palette.textPrimary)
             }
             Spacer()
             IconButton(systemName: "gearshape.fill", label: "Settings") { appState.showingSettings = true }
-            IconButton(systemName: "book.closed.fill", label: "Logbook") { appState.showingLogbook = true }
             IconButton(systemName: "plus", label: "Add flight", prominent: true) { appState.showingAddFlight = true }
         }
         .padding(.top, CT.Space.l)

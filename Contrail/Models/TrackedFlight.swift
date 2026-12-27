@@ -56,6 +56,15 @@ final class TrackedFlight {
         }
     }
 
+    /// Current = happening now: airborne, at the gate, or leaving within the next 6 hours.
+    func isCurrent(now: Date = .now) -> Bool {
+        guard !isPast(now: now) else { return false }
+        let s = snapshot
+        if s.status.isAirborne || [.boarding, .gateClosed, .checkIn].contains(s.status) { return true }
+        let departure = s.departure.best ?? departureDate
+        return departure.timeIntervalSince(now) < 6 * 3600
+    }
+
     /// Past = finished, or well beyond its arrival time.
     func isPast(now: Date = .now) -> Bool {
         let s = snapshot

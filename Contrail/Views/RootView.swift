@@ -50,14 +50,17 @@ struct RootView: View {
         flights.first { $0.key == appState.selectedFlightKey }
     }
 
-    /// With nothing selected the map shows every upcoming trip.
+    /// With nothing selected the map follows the tab: active trips, or every route flown.
     private var mapFlights: [TrackedFlight] {
         if let focusedFlight { return [focusedFlight] }
-        return flights.filter { !$0.isPast() }
+        switch appState.selectedTab {
+        case .flights: return flights.filter { !$0.isPast() }
+        case .logbook: return flights.filter { $0.isPast() }
+        }
     }
 }
 
-/// The sheet's navigation stack.
+/// The sheet: one navigation stack per tab, with the tab bar pinned to the bottom.
 struct FlightSheet: View {
     @Environment(AppState.self) private var appState
     @Query(sort: \TrackedFlight.departureDate) private var flights: [TrackedFlight]
@@ -65,19 +68,36 @@ struct FlightSheet: View {
     var body: some View {
         @Bindable var appState = appState
 
-        NavigationStack(path: selectionPath) {
-            FlightListView()
-                .navigationDestination(for: String.self) { key in
-                    if let flight = flights.first(where: { $0.key == key }) {
-                        FlightDetailView(flight: flight)
-                    } else {
-                        ContentUnavailableView("Flight removed", systemImage: "airplane.slash")
-                    }
+        Group {
+            switch appState.selectedTab {
+            case .flights:
+                NavigationStack(path: selectionPath) {
+                    FlightListView().navigationDestination(for: String.self, destination: detail)
                 }
+            case .logbook:
+                NavigationStack(path: selectionPath) {
+                    LogbookView().navigationDestination(for: String.self, destination: detail)
+                }
+            }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if appState.selectedFlightKey == nil {
+                CTTabBar(selection: $appState.selectedTab) { appState.showingAddFlight = true }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(CT.Motion.standard, value: appState.selectedFlightKey == nil)
         .sheet(isPresented: $appState.showingAddFlight) { AddFlightView() }
         .sheet(isPresented: $appState.showingSettings) { SettingsView() }
-        .sheet(isPresented: $appState.showingLogbook) { LogbookView() }
+    }
+
+    @ViewBuilder
+    private func detail(_ key: String) -> some View {
+        if let flight = flights.first(where: { $0.key == key }) {
+            FlightDetailView(flight: flight)
+        } else {
+            ContentUnavailableView("Flight removed", systemImage: "airplane.slash")
+        }
     }
 
     /// Keeps the navigation path and the map focus in sync.

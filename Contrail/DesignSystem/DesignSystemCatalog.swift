@@ -114,6 +114,9 @@ struct DesignSystemCatalog: View {
                         }
                         TextField("Input field", text: .constant("")).ctInputField()
                     }
+                    section("Tab bar") {
+                        CTTabBar(selection: .constant(.flights)) {}.padding(.horizontal, -CT.Space.l)
+                    }
                     section("Card") {
                         VStack(alignment: .leading, spacing: CT.Space.m) {
                             CardHeader(title: "Card header", icon: "square.stack.fill") {

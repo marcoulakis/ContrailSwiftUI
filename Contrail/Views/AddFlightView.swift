@@ -23,7 +23,7 @@ struct AddFlightView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ModalHeader(title: "Add a flight", subtitle: "Source: \(ProviderFactory.current().displayName)") { dismiss() }
+            ModalHeader(title: "Search flights", subtitle: "Source: \(ProviderFactory.current().displayName)") { dismiss() }
 
             ScrollView {
                 VStack(alignment: .leading, spacing: CT.Space.l) {

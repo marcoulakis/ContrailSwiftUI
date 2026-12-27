@@ -9,7 +9,6 @@ import SwiftUI
 import SwiftData
 
 struct LogbookView: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(AppState.self) private var appState
     @Query(sort: \TrackedFlight.departureDate, order: .reverse) private var flights: [TrackedFlight]
     @AppStorage(SettingsKeys.units) private var units: DistanceUnit = .miles
@@ -21,10 +20,13 @@ struct LogbookView: View {
         let filtered = year.map { y in past.filter { Calendar.current.component(.year, from: $0.departureDate) == y } } ?? past
         let stats = FlightStats(snapshots: filtered.map(\.snapshot))
 
-        VStack(spacing: 0) {
-            ModalHeader(title: "Logbook", subtitle: "Every flight you've landed") { dismiss() }
-            ScrollView {
+        ScrollView {
                 VStack(alignment: .leading, spacing: CT.Space.m) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Overline(text: "Every flight you've landed")
+                        Text("Logbook").font(CT.Typography.title).foregroundStyle(CT.Palette.textPrimary)
+                    }
+                    .padding(.top, CT.Space.l)
                     if years.count > 1 {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: CT.Space.s) {
@@ -58,19 +60,16 @@ struct LogbookView: View {
                         RankedCard(title: "Aircraft", icon: "airplane.circle.fill", items: stats.aircraft)
                         Overline(text: "History · \(filtered.count)").padding(.top, CT.Space.s)
                         ForEach(filtered, id: \.key) { flight in
-                            Button {
-                                appState.selectedFlightKey = flight.key
-                                dismiss()
-                            } label: { FlightCard(flight: flight) }
-                            .buttonStyle(.plain)
+                            NavigationLink(value: flight.key) { FlightCard(flight: flight) }
+                                .buttonStyle(.plain)
                         }
                     }
                 }
-                .padding(.horizontal, CT.Space.l + 4)
-                .padding(.vertical, CT.Space.m)
-            }
+                .padding(.horizontal, CT.Space.l)
+                .padding(.bottom, CT.Space.xxl)
         }
-        .ctModal()
+        .ctScreen()
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     private func hero(_ s: FlightStats) -> some View {
@@ -184,7 +183,7 @@ private struct RankedCard: View {
 }
 
 #Preview {
-    LogbookView()
+    NavigationStack { LogbookView() }
         .environment(AppState())
         .modelContainer(PreviewData.container)
 }

@@ -368,6 +368,69 @@ struct ChoiceChip: View {
     }
 }
 
+// MARK: - Navigation
+
+/// Bottom tab bar for the sheet: a floating capsule with a sliding highlight,
+/// plus an optional round search button beside it.
+struct CTTabBar: View {
+    @Binding var selection: AppTab
+    var onSearch: (() -> Void)?
+    @Namespace private var highlight
+
+    var body: some View {
+        HStack(spacing: CT.Space.s) {
+            tabs
+            if let onSearch {
+                Button(action: onSearch) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(CT.Palette.onBrand)
+                        .frame(width: 52, height: 52)
+                        .background(CT.Palette.brand, in: Circle())
+                        .overlay(Circle().stroke(CT.Palette.stroke, lineWidth: 0.5))
+                        .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Search flights")
+            }
+        }
+        .padding(.horizontal, CT.Space.l)
+        .padding(.top, CT.Space.s)
+        .padding(.bottom, CT.Space.xs)
+    }
+
+    private var tabs: some View {
+        HStack(spacing: CT.Space.xs) {
+            ForEach(AppTab.allCases) { tab in
+                let selected = tab == selection
+                Button {
+                    withAnimation(CT.Motion.standard) { selection = tab }
+                } label: {
+                    HStack(spacing: CT.Space.s) {
+                        Image(systemName: tab.icon).font(.system(size: 14, weight: .bold))
+                        Text(tab.title).font(CT.Typography.bodyStrong)
+                    }
+                    .foregroundStyle(selected ? CT.Palette.onBrand : CT.Palette.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .background {
+                        if selected {
+                            Capsule().fill(CT.Palette.brand).matchedGeometryEffect(id: "tab", in: highlight)
+                        }
+                    }
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(5)
+        .background(CT.Palette.surface, in: Capsule())
+        .overlay(Capsule().stroke(CT.Palette.stroke, lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+    }
+}
+
 // MARK: - Modal chrome
 
 /// Shared header for every modal: grabber, title, subtitle and a close button.

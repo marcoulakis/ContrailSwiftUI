@@ -55,5 +55,12 @@ final class AppState {
     var detent: PresentationDetent = .medium
     var showingAddFlight = false
     var showingSettings = false
-    var showingLogbook = false
+    var selectedTab: AppTab = .flights
+}
+
+enum AppTab: String, CaseIterable, Identifiable {
+    case flights, logbook
+    var id: String { rawValue }
+    var title: String { self == .flights ? "My Flights" : "Logbook" }
+    var icon: String { self == .flights ? "airplane" : "book.closed.fill" }
 }
