@@ -21,7 +21,10 @@ enum FlightRefresher {
         let active = untilDeparture < 3 * 3600 && now < arr.addingTimeInterval(3600)
 
         if !providerIsLive { return active ? 30 : 15 * 60 }
-        if active { return 10 * 60 }                // around the flight itself
+        // Around takeoff and landing things change fast: gates, pushback, wheels up.
+        let arrivalSoon = abs(arr.timeIntervalSince(now)) < 45 * 60
+        if abs(untilDeparture) < 45 * 60 || arrivalSoon { return 4 * 60 }
+        if active { return 10 * 60 }                // the rest of the flight
         if untilDeparture < 24 * 3600 { return 60 * 60 }
         return 12 * 3600                            // far-out flights: twice a day
     }
@@ -58,6 +61,7 @@ enum FlightRefresher {
             flight.lastRefreshed = .now
             flight.lastRefreshError = nil
             if !(provider is SimulatedFlightProvider) { flight.liveRefreshedAt = .now }
+            await LiveActivities.update(flight)
             return true
         } catch {
             flight.lastRefreshError = error.localizedDescription

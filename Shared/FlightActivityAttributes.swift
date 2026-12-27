@@ -46,7 +46,7 @@ struct FlightActivityAttributes: ActivityAttributes {
         var countdownSuffix: String {
             switch phase {
             case .beforeDeparture, .boarding: "to departure"
-            default: "to arrival"
+            default: "to gate arrival"
             }
         }
 

@@ -147,7 +147,7 @@ struct LockScreenFlightView: View {
         switch s.phase {
         case .beforeDeparture: FlightActivityAttributes.severity(s.departureDelayMinutes) > 0 ? "Delayed" : "On schedule"
         case .boarding: "Boarding"
-        case .taxiing: "Taxiing"
+        case .taxiing: "Departed"
         case .inAir: "In the air"
         case .landed: "Landed"
         case .canceled: "Canceled"

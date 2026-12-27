@@ -401,3 +401,20 @@ final class AlertTests: XCTestCase {
         XCTAssertEqual(LiveActivities.contentState(for: s, now: now).progress, 1)
     }
 }
+
+final class LiveActivityPhaseTests: XCTestCase {
+    @MainActor
+    func testInfersFlightAfterDepartureTime() {
+        let dep = Date(timeIntervalSince1970: 1_800_000_000)
+        var s = FlightSnapshot(number: "A3 701", airline: AirlineInfo(name: "Aegean", iata: "A3"), status: .boarding,
+                               departure: FlightEndpoint(airport: AirportInfo(iata: "MAD", name: "Madrid"), scheduled: dep),
+                               arrival: FlightEndpoint(airport: AirportInfo(iata: "ATH", name: "Athens"), scheduled: dep.addingTimeInterval(3.4 * 3600)))
+        XCTAssertEqual(LiveActivities.contentState(for: s, now: dep.addingTimeInterval(-600)).phase, .boarding)
+        XCTAssertEqual(LiveActivities.contentState(for: s, now: dep.addingTimeInterval(5 * 60)).phase, .taxiing)
+        let inAir = LiveActivities.contentState(for: s, now: dep.addingTimeInterval(25 * 60))
+        XCTAssertEqual(inAir.phase, .inAir)
+        XCTAssertEqual(inAir.countdownTarget(now: dep.addingTimeInterval(25 * 60)), s.arrival.scheduled)
+        s.status = .scheduled
+        XCTAssertEqual(LiveActivities.contentState(for: s, now: dep.addingTimeInterval(4 * 3600)).phase, .landed)
+    }
+}

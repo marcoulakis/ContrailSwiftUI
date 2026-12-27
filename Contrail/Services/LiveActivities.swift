@@ -15,6 +15,14 @@ enum LiveActivities {
     static let enabledKey = "alerts.liveActivity"
     static var enabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
 
+    /// Updates the running Live Activity for one flight right after it refreshes.
+    static func update(_ flight: TrackedFlight, now: Date = .now) async {
+        guard let activity = Activity<FlightActivityAttributes>.activities.first(where: { $0.attributes.flightKey == flight.key }) else { return }
+        let state = contentState(for: flight.snapshot, now: now)
+        guard activity.content.state != state else { return }
+        await activity.update(ActivityContent(state: state, staleDate: now.addingTimeInterval(30 * 60)))
+    }
+
     /// Brings Live Activities in line with the flights: start for flights in
     /// the window, update the running ones, end the finished ones.
     static func sync(_ flights: [TrackedFlight], now: Date = .now) async {
@@ -69,15 +77,22 @@ enum LiveActivities {
 
     static func contentState(for s: FlightSnapshot, now: Date) -> FlightActivityAttributes.ContentState {
         typealias Phase = FlightActivityAttributes.ContentState.Phase
+        // Providers lag behind reality, so infer progress from the clock too:
+        // past the departure time the plane is taxiing, and some minutes later flying.
+        let depTime = s.departure.runway ?? s.departure.best
+        let pastDeparture = (depTime.map { now.timeIntervalSince($0) } ?? -1)
         let phase: Phase
         switch s.status {
         case .canceled: phase = .canceled
         case .diverted: phase = .diverted
         case .arrived: phase = .landed
-        case .boarding, .gateClosed: phase = .boarding
         default:
             if s.status.isAirborne { phase = .inAir }
-            else if let d = s.departure.best, d < now { phase = .taxiing }
+            else if let arr = s.arrival.best, arr.addingTimeInterval(10 * 60) < now { phase = .landed }
+            else if s.departure.runway != nil && pastDeparture > 0 { phase = .inAir }
+            else if pastDeparture > 20 * 60 { phase = .inAir }
+            else if pastDeparture > 2 * 60 { phase = .taxiing }
+            else if s.status == .boarding || s.status == .gateClosed { phase = .boarding }
             else { phase = .beforeDeparture }
         }
 
