@@ -35,7 +35,7 @@ struct BookingDetailsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 26) {
+                VStack(alignment: .leading, spacing: 20) {
                     section("Booking Code") {
                         InputRow(symbol: "ticket.fill") {
                             TextField("ABC123", text: upper($flight.confirmationCode))
@@ -44,10 +44,10 @@ struct BookingDetailsView: View {
                                 .onSubmit { focus = .seat }
                             if flight.confirmationCode.isEmpty {
                                 Button("PASTE") { paste() }
-                                    .font(.subheadline.weight(.bold))
+                                    .font(.caption.weight(.bold))
                                     .foregroundStyle(.primary)
-                                    .padding(.horizontal, 12).padding(.vertical, 6)
-                                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10))
+                                    .padding(.horizontal, 9).padding(.vertical, 4)
+                                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 7))
                             }
                         }
                     }
@@ -87,8 +87,8 @@ struct BookingDetailsView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 8)
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Booking Details")
@@ -103,8 +103,8 @@ struct BookingDetailsView: View {
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.headline)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.subheadline.weight(.semibold))
             content()
         }
     }
@@ -127,16 +127,16 @@ private struct InputRow<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 24)
+        HStack(spacing: 10) {
+            Image(systemName: symbol).font(.subheadline).foregroundStyle(.secondary).frame(width: 20)
             content
         }
-        .font(.title3)
+        .font(.body)
         .textInputAutocapitalization(.characters)
         .autocorrectionDisabled()
-        .padding(.horizontal, 18)
-        .frame(minHeight: 56)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 18))
+        .padding(.horizontal, 14)
+        .frame(minHeight: 44)
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -149,11 +149,11 @@ private struct Chip: View {
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(.body.weight(selected ? .semibold : .regular))
-                .padding(.horizontal, 14).padding(.vertical, 10)
+                .font(.subheadline.weight(selected ? .semibold : .regular))
+                .padding(.horizontal, 11).padding(.vertical, 6)
                 .foregroundStyle(selected ? Color(.systemBackground) : .primary)
                 .background(selected ? Color.primary : .clear, in: Capsule())
-                .overlay(Capsule().strokeBorder(Color(.separator), lineWidth: selected ? 0 : 1.5))
+                .overlay(Capsule().strokeBorder(Color(.separator), lineWidth: selected ? 0 : 1))
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.selection, trigger: selected)
@@ -162,7 +162,7 @@ private struct Chip: View {
 
 /// Wraps chips onto as many lines as needed.
 struct ChipFlow: Layout {
-    var spacing: CGFloat = 8
+    var spacing: CGFloat = 6
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = arrange(subviews, width: proposal.width ?? .infinity)
