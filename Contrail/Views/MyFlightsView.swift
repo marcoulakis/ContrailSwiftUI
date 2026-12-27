@@ -68,6 +68,8 @@ struct MyFlightsView: View {
             .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 12))
             // No line above the first flight.
             .listRowSeparator(.hidden, edges: .top)
+            // Every flight, the last one too, has its own line underneath.
+            .listRowSeparator(.visible, edges: .bottom)
             .swipeActions {
                 Button("Delete", systemImage: "trash", role: .destructive) { context.delete(flight) }
             }
