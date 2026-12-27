@@ -199,3 +199,37 @@ final class DirectorySearchTests: XCTestCase {
         XCTAssertEqual(AirportInfo(iata: "MAD", name: "", countryCode: "ES").flag, "🇪🇸")
     }
 }
+
+final class AirlineBrandTests: XCTestCase {
+    func testSubsidiaryCodesFoldIntoBrand() {
+        XCTAssertEqual(Directory.brandCode(for: "JJ"), "LA")
+        XCTAssertEqual(Directory.brandCode(for: "tam"), "LA")
+        XCTAssertEqual(Directory.brandCode(for: "I2"), "IB")
+        XCTAssertEqual(Directory.brandCode(for: "ZZ"), "ZZ")
+        XCTAssertEqual(Directory.search("JJ").airlines.first?.name, "LATAM Airlines")
+        XCTAssertEqual(Directory.search("JJ3456").airlines.first?.iata, "LA")
+        XCTAssertNil(Directory.airlines.first { $0.iata == "JJ" })
+    }
+
+    func testStatsCountBrandOnce() {
+        func snap(_ code: String) -> FlightSnapshot {
+            FlightSnapshot(number: "\(code)1", airline: AirlineInfo(name: code == "JJ" ? "LATAM Brasil" : "LATAM", iata: code),
+                           status: .arrived,
+                           departure: FlightEndpoint(airport: AirportInfo(iata: "GRU", name: "GRU")),
+                           arrival: FlightEndpoint(airport: AirportInfo(iata: "SCL", name: "SCL")))
+        }
+        let stats = FlightStats(snapshots: [snap("LA"), snap("JJ")])
+        XCTAssertEqual(stats.airlines.count, 1)
+        XCTAssertEqual(stats.airlines.first?.count, 2)
+    }
+
+    func testRemovesSolidWhiteBackground() {
+        // 10×10 white square with a red 4×4 center.
+        let w = 10, h = 10
+        var px = [UInt8](repeating: 255, count: w * h * 4)
+        for y in 3..<7 { for x in 3..<7 { let i = (y * w + x) * 4; px[i + 1] = 0; px[i + 2] = 0 } }
+        AirlineLogoLoader.removeSolidBackground(&px, w, h)
+        XCTAssertEqual(px[3], 0, "corner should be transparent")
+        XCTAssertEqual(px[(5 * w + 5) * 4 + 3], 255, "emblem should stay opaque")
+    }
+}

@@ -56,9 +56,12 @@ struct FlightStats: Equatable {
                 airportCounts[ap.code, default: (ap.displayCity, 0)].1 += 1
                 if let cc = ap.countryCode { countries.insert(cc) }
             }
-            let airlineKey = s.airline.iata ?? s.airline.name
+            // Count by brand, so LATAM Brasil (JJ) and LATAM (LA) are one airline.
+            let brand = s.airline.iata.flatMap(Directory.airline(iata:))
+            let airlineKey = brand?.iata ?? s.airline.iata ?? s.airline.name
             if !airlineKey.isEmpty {
-                airlineCounts[airlineKey, default: (s.airline.name.isEmpty ? airlineKey : s.airline.name, 0)].1 += 1
+                let label = brand?.name ?? (s.airline.name.isEmpty ? airlineKey : s.airline.name)
+                airlineCounts[airlineKey, default: (label, 0)].1 += 1
             }
             if let model = s.aircraftModel, !model.isEmpty { aircraftCounts[model, default: 0] += 1 }
             routeCounts["\(s.departure.airport.code) → \(s.arrival.airport.code)", default: 0] += 1

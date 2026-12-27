@@ -99,7 +99,7 @@ struct SearchFlightsView: View {
                 AirlineLogo(code: airline.iata, size: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(airline.name).font(.body.weight(.medium)).foregroundStyle(.primary)
-                    Text("\(airline.iata) · \(airline.icao)").font(.subheadline).foregroundStyle(.secondary)
+                    Text(airline.codesLabel).font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Image(systemName: "text.cursor").foregroundStyle(.tertiary)

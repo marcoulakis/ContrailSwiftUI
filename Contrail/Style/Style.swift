@@ -83,36 +83,6 @@ struct AirlineMark: View {
     }
 }
 
-/// The airline's emblem (symbol only, transparent background), loaded at runtime
-/// in its light- or dark-mode variant, with the code mark as placeholder and offline fallback.
-struct AirlineLogo: View {
-    let code: String
-    var size: CGFloat = 40
-    @Environment(\.colorScheme) private var colorScheme
-
-    /// Single place to change the logo source. Square, emblem-only PNGs, with
-    /// variants drawn for dark backgrounds.
-    static func url(for code: String, dark: Bool = false) -> URL? {
-        URL(string: "https://www.gstatic.com/flights/airline_logos/70px/\(dark ? "dark/" : "")\(code.uppercased()).png")
-    }
-
-    var body: some View {
-        AsyncImage(url: Self.url(for: code, dark: colorScheme == .dark), transaction: Transaction(animation: .easeOut(duration: 0.2))) { phase in
-            if let image = phase.image {
-                image
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-                    .frame(width: size, height: size)
-            } else {
-                AirlineMark(code: code, size: size)
-            }
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-    }
-}
-
 /// Country flag in a circle, for airport rows.
 struct AirportFlag: View {
     let airport: AirportInfo

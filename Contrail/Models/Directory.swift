@@ -7,46 +7,55 @@
 
 import Foundation
 
+/// One airline brand. Subsidiaries and regional arms flying under the same
+/// brand (e.g. LATAM Brasil "JJ" under LATAM "LA") are folded in as aliases.
 struct AirlineEntry: Identifiable, Hashable {
     var id: String { iata }
     let iata: String
     let icao: String
     let name: String
     let countryCode: String
+    var otherIATA: [String] = []
+    var otherICAO: [String] = []
+
+    var allIATA: [String] { [iata] + otherIATA }
+    var allICAO: [String] { [icao] + otherICAO }
+    /// "LA · JJ · 4M · LAN · TAM"
+    var codesLabel: String { (allIATA + allICAO).joined(separator: " · ") }
 }
 
 enum Directory {
     static let airlines: [AirlineEntry] = [
-        .init(iata: "AA", icao: "AAL", name: "American Airlines", countryCode: "US"),
-        .init(iata: "DL", icao: "DAL", name: "Delta Air Lines", countryCode: "US"),
+        .init(iata: "AA", icao: "AAL", name: "American Airlines", countryCode: "US", otherIATA: ["MQ", "OH", "PT"], otherICAO: ["ENY", "JIA", "PDT"]),
+        .init(iata: "DL", icao: "DAL", name: "Delta Air Lines", countryCode: "US", otherIATA: ["9E"], otherICAO: ["EDV"]),
         .init(iata: "UA", icao: "UAL", name: "United Airlines", countryCode: "US"),
         .init(iata: "WN", icao: "SWA", name: "Southwest Airlines", countryCode: "US"),
         .init(iata: "B6", icao: "JBU", name: "JetBlue", countryCode: "US"),
-        .init(iata: "AS", icao: "ASA", name: "Alaska Airlines", countryCode: "US"),
-        .init(iata: "AC", icao: "ACA", name: "Air Canada", countryCode: "CA"),
-        .init(iata: "AM", icao: "AMX", name: "Aeroméxico", countryCode: "MX"),
-        .init(iata: "LA", icao: "LAN", name: "LATAM Airlines", countryCode: "CL"),
-        .init(iata: "JJ", icao: "TAM", name: "LATAM Brasil", countryCode: "BR"),
+        .init(iata: "AS", icao: "ASA", name: "Alaska Airlines", countryCode: "US", otherIATA: ["QX"], otherICAO: ["QXE"]),
+        .init(iata: "AC", icao: "ACA", name: "Air Canada", countryCode: "CA", otherIATA: ["QK", "RV"], otherICAO: ["JZA", "ROU"]),
+        .init(iata: "AM", icao: "AMX", name: "Aeroméxico", countryCode: "MX", otherIATA: ["5D"], otherICAO: ["SLI"]),
+        .init(iata: "LA", icao: "LAN", name: "LATAM Airlines", countryCode: "CL",
+              otherIATA: ["JJ", "4M", "LP", "XL", "4C", "PZ", "UC"], otherICAO: ["TAM", "DSM", "LPE", "LNE", "ARE", "LAP", "LCO"]),
         .init(iata: "G3", icao: "GLO", name: "GOL", countryCode: "BR"),
         .init(iata: "AD", icao: "AZU", name: "Azul", countryCode: "BR"),
         .init(iata: "AR", icao: "ARG", name: "Aerolíneas Argentinas", countryCode: "AR"),
-        .init(iata: "AV", icao: "AVA", name: "Avianca", countryCode: "CO"),
+        .init(iata: "AV", icao: "AVA", name: "Avianca", countryCode: "CO", otherIATA: ["TA", "LR", "2K"], otherICAO: ["TAI", "LRC", "GLG"]),
         .init(iata: "CM", icao: "CMP", name: "Copa Airlines", countryCode: "PA"),
-        .init(iata: "IB", icao: "IBE", name: "Iberia", countryCode: "ES"),
+        .init(iata: "IB", icao: "IBE", name: "Iberia", countryCode: "ES", otherIATA: ["I2", "YW"], otherICAO: ["IBS", "ANE"]),
         .init(iata: "UX", icao: "AEA", name: "Air Europa", countryCode: "ES"),
         .init(iata: "VY", icao: "VLG", name: "Vueling", countryCode: "ES"),
         .init(iata: "TP", icao: "TAP", name: "TAP Air Portugal", countryCode: "PT"),
-        .init(iata: "BA", icao: "BAW", name: "British Airways", countryCode: "GB"),
+        .init(iata: "BA", icao: "BAW", name: "British Airways", countryCode: "GB", otherIATA: ["CJ"], otherICAO: ["CFE"]),
         .init(iata: "VS", icao: "VIR", name: "Virgin Atlantic", countryCode: "GB"),
-        .init(iata: "U2", icao: "EZY", name: "easyJet", countryCode: "GB"),
-        .init(iata: "FR", icao: "RYR", name: "Ryanair", countryCode: "IE"),
+        .init(iata: "U2", icao: "EZY", name: "easyJet", countryCode: "GB", otherIATA: ["EC", "DS"], otherICAO: ["EJU", "EZS"]),
+        .init(iata: "FR", icao: "RYR", name: "Ryanair", countryCode: "IE", otherIATA: ["RK"], otherICAO: ["RUK", "MAY", "LDA"]),
         .init(iata: "EI", icao: "EIN", name: "Aer Lingus", countryCode: "IE"),
-        .init(iata: "AF", icao: "AFR", name: "Air France", countryCode: "FR"),
-        .init(iata: "KL", icao: "KLM", name: "KLM", countryCode: "NL"),
-        .init(iata: "LH", icao: "DLH", name: "Lufthansa", countryCode: "DE"),
+        .init(iata: "AF", icao: "AFR", name: "Air France", countryCode: "FR", otherIATA: ["A5"], otherICAO: ["HOP"]),
+        .init(iata: "KL", icao: "KLM", name: "KLM", countryCode: "NL", otherIATA: ["WA"], otherICAO: ["KLC"]),
+        .init(iata: "LH", icao: "DLH", name: "Lufthansa", countryCode: "DE", otherIATA: ["CL", "VL"], otherICAO: ["CLH", "LHX"]),
         .init(iata: "LX", icao: "SWR", name: "SWISS", countryCode: "CH"),
         .init(iata: "OS", icao: "AUA", name: "Austrian Airlines", countryCode: "AT"),
-        .init(iata: "SK", icao: "SAS", name: "SAS", countryCode: "SE"),
+        .init(iata: "SK", icao: "SAS", name: "SAS", countryCode: "SE", otherIATA: [], otherICAO: ["SZS", "CNO"]),
         .init(iata: "AY", icao: "FIN", name: "Finnair", countryCode: "FI"),
         .init(iata: "AZ", icao: "ITY", name: "ITA Airways", countryCode: "IT"),
         .init(iata: "A3", icao: "AEE", name: "Aegean Airlines", countryCode: "GR"),
@@ -60,8 +69,8 @@ enum Directory {
         .init(iata: "NH", icao: "ANA", name: "ANA", countryCode: "JP"),
         .init(iata: "JL", icao: "JAL", name: "Japan Airlines", countryCode: "JP"),
         .init(iata: "KE", icao: "KAL", name: "Korean Air", countryCode: "KR"),
-        .init(iata: "QF", icao: "QFA", name: "Qantas", countryCode: "AU"),
-        .init(iata: "NZ", icao: "ANZ", name: "Air New Zealand", countryCode: "NZ"),
+        .init(iata: "QF", icao: "QFA", name: "Qantas", countryCode: "AU", otherIATA: ["QQ"], otherICAO: ["UTY"]),
+        .init(iata: "NZ", icao: "ANZ", name: "Air New Zealand", countryCode: "NZ", otherIATA: [], otherICAO: ["RLK", "NZM"]),
     ]
 
     static let airports: [AirportInfo] = SimulatedFlightProvider.airports + [
@@ -88,8 +97,15 @@ enum Directory {
                     latitude: lat, longitude: lon, timeZoneID: tz)
     }
 
-    static func airline(iata: String) -> AirlineEntry? {
-        airlines.first { $0.iata == iata.uppercased() }
+    /// The brand for any of its IATA or ICAO codes ("JJ" → LATAM).
+    static func airline(iata code: String) -> AirlineEntry? {
+        let c = code.uppercased()
+        return airlines.first { $0.allIATA.contains(c) || $0.allICAO.contains(c) }
+    }
+
+    /// The code whose logo and stats represent the brand ("JJ" → "LA").
+    static func brandCode(for code: String) -> String {
+        airline(iata: code)?.iata ?? code.uppercased()
     }
 
     // MARK: Search
@@ -123,7 +139,7 @@ enum Directory {
         }
 
         results.airlines = airlines
-            .compactMap { a in rank(code: a.iata == upper || a.icao == upper || (upper.count == 2 && FlightNumber.normalize(query).hasPrefix(a.iata) && results.flightNumber != nil), name: a.name).map { (a, $0) } }
+            .compactMap { a in rank(code: a.allIATA.contains(upper) || a.allICAO.contains(upper), name: a.name).map { (a, $0) } }
             .sorted { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0.name < $1.0.name }
             .map(\.0)
         // A flight number like "IB3166" should surface Iberia too.
