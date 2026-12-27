@@ -475,3 +475,14 @@ final class LiveTrackerTests: XCTestCase {
         XCTAssertEqual(p.latitude, 0, accuracy: 0.001)
     }
 }
+
+final class LiveActivityTextTests: XCTestCase {
+    func testArrivedTextAndBelt() {
+        XCTAssertEqual(FlightActivityAttributes.arrivedText(1), "Arrived 1m Late")
+        XCTAssertEqual(FlightActivityAttributes.arrivedText(0), "Arrived On Time")
+        XCTAssertEqual(FlightActivityAttributes.arrivedText(-5), "Arrived 5m Early")
+        XCTAssertEqual(FlightActivityAttributes.punctuality(2), "2m late")
+        XCTAssertEqual(FlightActivityAttributes.trimmedBelt("07"), "7")
+        XCTAssertEqual(FlightActivityAttributes.trimmedBelt("B12"), "B12")
+    }
+}

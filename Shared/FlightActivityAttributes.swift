@@ -32,6 +32,8 @@ struct FlightActivityAttributes: ActivityAttributes {
         /// The traveller's seat ("31") and an SF Symbol for its type.
         var seat: String? = nil
         var seatSymbol: String? = nil
+        /// Booking code, shown in the header once the plane has landed.
+        var bookingCode: String? = nil
 
         /// Caption under the countdown: "UNTIL GATE ARRIVAL", "UNTIL DEPARTURE · GATE E69"…
         var countdownCaption: String {
@@ -107,9 +109,21 @@ extension FlightActivityAttributes {
     /// "On time", "12m late", "5m early"
     static func punctuality(_ minutes: Int?) -> String {
         guard let m = minutes else { return "Scheduled" }
-        if m <= -5 { return "\(-m)m early" }
-        if m < 5 { return "On time" }
+        if m < 0 { return m <= -60 ? "\(-m / 60)h \(-m % 60)m early" : "\(-m)m early" }
+        if m == 0 { return "On time" }
         return m >= 60 ? "\(m / 60)h \(m % 60)m late" : "\(m)m late"
+    }
+
+    /// "Arrived 1m Late", "Arrived On Time", "Arrived 5m Early".
+    static func arrivedText(_ minutes: Int?) -> String {
+        guard let m = minutes, m != 0 else { return "Arrived On Time" }
+        return "Arrived " + punctuality(m).replacingOccurrences(of: "late", with: "Late").replacingOccurrences(of: "early", with: "Early")
+    }
+
+    /// "07" → "7"; keeps letters ("B12").
+    static func trimmedBelt(_ belt: String) -> String {
+        let t = belt.drop(while: { $0 == "0" })
+        return t.isEmpty ? belt : String(t)
     }
 
     /// 0 on time / early, 1 minor, 2 major.

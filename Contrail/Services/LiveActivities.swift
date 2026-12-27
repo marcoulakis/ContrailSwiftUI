@@ -80,6 +80,7 @@ enum LiveActivities {
         var state = contentState(for: flight.snapshot, now: now)
         state.seat = flight.seat.isEmpty ? nil : flight.seat
         state.seatSymbol = flight.seat.isEmpty && flight.seatType.isEmpty ? nil : BookingOptions.seatSymbol(flight.seatType)
+        state.bookingCode = flight.confirmationCode.isEmpty ? nil : flight.confirmationCode
         return state
     }
 

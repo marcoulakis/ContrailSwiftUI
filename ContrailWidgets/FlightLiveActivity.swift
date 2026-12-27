@@ -76,11 +76,8 @@ struct FlightLiveActivity: Widget {
 
 private func tone(_ minutes: Int?, _ s: FlightActivityAttributes.ContentState) -> Color {
     if s.phase == .canceled || s.phase == .diverted { return .red }
-    switch FlightActivityAttributes.severity(minutes) {
-    case 2: return .red
-    case 1: return .orange
-    default: return .green
-    }
+    // Any minute late shows red; on time or early is green.
+    return (minutes ?? 0) > 0 ? .red : .green
 }
 
 struct LockScreenFlightView: View {
@@ -97,7 +94,9 @@ struct LockScreenFlightView: View {
                     AirlineBadge(code: a.airlineCode, size: 18)
                     Text(a.flightNumber).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
                     Spacer(minLength: 4)
-                    if s.seat != nil || s.seatSymbol != nil {
+                    if s.phase == .landed, let code = s.bookingCode {
+                        Text("#\(code)").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                    } else if s.seat != nil || s.seatSymbol != nil {
                         HStack(spacing: 4) {
                             if let symbol = s.seatSymbol { Image(systemName: symbol).font(.caption) }
                             if let seat = s.seat { Text(seat).font(.subheadline.weight(.medium)) }
@@ -107,8 +106,9 @@ struct LockScreenFlightView: View {
                 }
                 HStack(alignment: .top, spacing: 8) {
                     endpoint(a.originCode, FlightActivityAttributes.time(s.departureTime, a.originTimeZone),
-                             FlightActivityAttributes.punctuality(s.departureDelayMinutes), tone(s.departureDelayMinutes, s), .leading)
-                    DottedRoute(progress: s.progress).padding(.top, 9)
+                             FlightActivityAttributes.punctuality(s.departureDelayMinutes), tone(s.departureDelayMinutes, s), .leading,
+                             prefix: s.departureTerminal.map { "T\($0)" })
+                    DottedRoute().padding(.top, 9)
                     endpoint(a.destinationCode, FlightActivityAttributes.time(s.arrivalTime, a.destinationTimeZone),
                              FlightActivityAttributes.punctuality(s.arrivalDelayMinutes), color, .trailing)
                 }
@@ -116,20 +116,44 @@ struct LockScreenFlightView: View {
             .padding(.horizontal, 16)
             .padding(.top, 12)
 
-            BumpDivider().stroke(color, lineWidth: 2).frame(height: 14).padding(.top, 6)
+            if s.phase == .landed {
+                Rectangle().fill(.white.opacity(0.15)).frame(height: 1).padding(.top, 10)
+                HStack(spacing: 12) {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 15, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .frame(width: 30, height: 30)
+                        .background(color, in: Circle())
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(FlightActivityAttributes.arrivedText(s.arrivalDelayMinutes))
+                            .font(.headline).foregroundStyle(color)
+                        Text(s.arrivalGate.map { "Gate \($0)" } ?? "At \(a.destinationCity)")
+                            .font(.subheadline).foregroundStyle(.white.opacity(0.85))
+                    }
+                    Spacer(minLength: 4)
+                    if let belt = s.baggageBelt {
+                        GatePill(text: FlightActivityAttributes.trimmedBelt(belt), symbol: "suitcase.rolling.fill")
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+            } else {
+                BumpDivider().stroke(color, lineWidth: 2).frame(height: 14).padding(.top, 6)
 
-            VStack(spacing: 1) {
-                Countdown(state: s).font(.title3.weight(.semibold)).foregroundStyle(color)
-                Text(s.countdownCaption).font(.caption2.weight(.medium)).tracking(0.6).foregroundStyle(.secondary).lineLimit(1)
+                VStack(spacing: 1) {
+                    Countdown(state: s).font(.title3.weight(.semibold)).foregroundStyle(color)
+                    Text(s.countdownCaption).font(.caption2.weight(.medium)).tracking(0.6).foregroundStyle(.secondary).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 2)
+                .padding(.bottom, 10)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.top, 2)
-            .padding(.bottom, 10)
         }
         .foregroundStyle(.white)
     }
 
-    private func endpoint(_ code: String, _ time: String, _ note: String, _ color: Color, _ alignment: HorizontalAlignment) -> some View {
+    private func endpoint(_ code: String, _ time: String, _ note: String, _ color: Color, _ alignment: HorizontalAlignment,
+                          prefix: String? = nil) -> some View {
         VStack(alignment: alignment, spacing: 0) {
             HStack(spacing: 5) {
                 if alignment == .trailing { Text(time).foregroundStyle(color) }
@@ -138,36 +162,37 @@ struct LockScreenFlightView: View {
             }
             .font(.title3.weight(.semibold))
             .monospacedDigit()
-            Text(note).font(.caption.weight(.medium)).foregroundStyle(color.opacity(0.9))
+            HStack(spacing: 4) {
+                if let prefix {
+                    Text(prefix).foregroundStyle(.secondary)
+                    Text("•").foregroundStyle(.secondary)
+                }
+                Text(note).foregroundStyle(color.opacity(0.9))
+            }
+            .font(.caption.weight(.medium))
         }
         .fixedSize()
     }
 }
 
-/// "• • ✈ • •": the plane sits at the flight's progress between the dots.
+/// "• • ✈ • •" between the two airports.
 struct DottedRoute: View {
-    let progress: Double
-
     var body: some View {
-        GeometryReader { g in
-            let w = g.size.width
-            let x = max(9, min(w - 9, w * progress))
-            ZStack {
-                HStack(spacing: 0) {
-                    ForEach(0..<max(2, Int(w / 12)), id: \.self) { _ in
-                        Circle().fill(.white.opacity(0.35)).frame(width: 3.5, height: 3.5).frame(maxWidth: .infinity)
-                    }
-                }
-                Image(systemName: "airplane")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .padding(.horizontal, 3)
-                    .background(Color.black)
-                    .position(x: x, y: g.size.height / 2)
-            }
+        HStack(spacing: 7) {
+            Spacer(minLength: 0)
+            dots
+            Image(systemName: "airplane").font(.system(size: 17, weight: .bold)).foregroundStyle(.white.opacity(0.55))
+            dots
+            Spacer(minLength: 0)
         }
         .frame(height: 16)
-        .frame(minWidth: 40)
+        .frame(minWidth: 60)
+    }
+
+    private var dots: some View {
+        HStack(spacing: 7) {
+            ForEach(0..<2, id: \.self) { _ in Circle().fill(.white.opacity(0.35)).frame(width: 4, height: 4) }
+        }
     }
 }
 
