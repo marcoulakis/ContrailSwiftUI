@@ -20,17 +20,13 @@ struct MyFlightsView: View {
         NavigationStack(path: $appState.flightsPath) {
             List {
                 if !now.isEmpty {
-                    Section("Now") {
-                        ForEach(now, id: \.key) { row($0) }
-                    }
+                    ForEach(now, id: \.key) { row($0) }
                 }
                 if !upcoming.isEmpty {
-                    Section("Upcoming") {
-                        ForEach(upcoming, id: \.key) { row($0) }
-                    }
+                    ForEach(upcoming, id: \.key) { row($0) }
                 }
             }
-            .listStyle(.insetGrouped)
+            .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .overlay {
                 if active.isEmpty {
@@ -67,6 +63,9 @@ struct MyFlightsView: View {
 
     private func row(_ flight: TrackedFlight) -> some View {
         NavigationLink(value: flight.key) { FlightRow(flight: flight) }
+            // Full width, on the sheet's own background.
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 12))
             .swipeActions {
                 Button("Delete", systemImage: "trash", role: .destructive) { context.delete(flight) }
             }
