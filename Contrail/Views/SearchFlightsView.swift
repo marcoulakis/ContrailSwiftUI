@@ -202,6 +202,7 @@ struct FlightLookupView: View {
             }
         }
         .navigationTitle(FlightNumber.display(number))
+        .expandsSheet()
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -331,6 +332,7 @@ struct AirportView: View {
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .navigationTitle(airport.iata)
+            .expandsSheet()
             .navigationBarTitleDisplayMode(.inline)
         } else {
             ContentUnavailableView("Unknown Airport", systemImage: "questionmark.circle")

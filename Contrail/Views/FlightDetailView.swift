@@ -66,6 +66,7 @@ struct FlightDetailView: View {
             .contrailBackground()
         }
         .toolbar(.hidden, for: .navigationBar)
+        .expandsSheet()
         .refreshable { await refresh(); await loadInsights() }
         .sheet(isPresented: $planningLeave) { LeavePlannerView(snapshot: s, flightKey: flight.key).contrailSheetBackground() }
         .sheet(item: $editingField) { field in

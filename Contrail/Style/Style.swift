@@ -142,3 +142,19 @@ extension View {
     func contrailBackground() -> some View { modifier(ContrailBackground()) }
     func contrailSheetBackground() -> some View { modifier(ContrailSheetBackground()) }
 }
+
+/// Detail screens raise the main sheet to full height when they open; the
+/// user can still drag it down.
+struct ExpandsSheet: ViewModifier {
+    @Environment(AppState.self) private var appState
+
+    func body(content: Content) -> some View {
+        content.onAppear {
+            if appState.detent != .large { withAnimation(.snappy) { appState.detent = .large } }
+        }
+    }
+}
+
+extension View {
+    func expandsSheet() -> some View { modifier(ExpandsSheet()) }
+}

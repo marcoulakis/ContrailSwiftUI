@@ -31,10 +31,6 @@ struct RootView: View {
                     .interactiveDismissDisabled()
                     .sheet(isPresented: $appState.showingSettings) { SettingsView() }
             }
-            // Opening a flight lowers the sheet so its route is visible behind it.
-            .onChange(of: appState.focusedKey) { _, key in
-                if key != nil, appState.detent == .large { appState.detent = .medium }
-            }
             #if DEBUG
             .onAppear(perform: applyDebugArguments)
             #endif
