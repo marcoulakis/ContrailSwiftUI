@@ -42,12 +42,12 @@ struct MyFlightsView: View {
             }
             .refreshable { await FlightRefresher.refreshAll(flights, force: true) }
             .navigationTitle("My Flights")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { appState.showingSettings = true } label: { Image(systemName: "gearshape") }
-                        .accessibilityLabel("Settings")
+            .safeAreaInset(edge: .top, spacing: 0) {
+                TabHeader(title: "My Flights") {
+                    HeaderIconButton(symbol: "gearshape", label: "Settings") { appState.showingSettings = true }
                 }
             }
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { key in
                 FlightDestination(key: key)
             }

@@ -50,9 +50,9 @@ struct LogbookView: View {
                 }
             }
             .navigationTitle("Logbook")
-            .toolbar {
-                if years.count > 1 {
-                    ToolbarItem(placement: .topBarTrailing) {
+            .safeAreaInset(edge: .top, spacing: 0) {
+                TabHeader(title: "Logbook") {
+                    if years.count > 1 {
                         Menu {
                             Picker("Year", selection: $year) {
                                 Text("All Time").tag(Int?.none)
@@ -60,14 +60,17 @@ struct LogbookView: View {
                             }
                         } label: {
                             Label(year.map { String($0) } ?? "All Time", systemImage: "calendar")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.primary)
+                                .padding(.horizontal, 14)
+                                .frame(height: 40)
+                                .glassCapsule()
                         }
                     }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { appState.showingSettings = true } label: { Image(systemName: "gearshape") }
-                        .accessibilityLabel("Settings")
+                    HeaderIconButton(symbol: "gearshape", label: "Settings") { appState.showingSettings = true }
                 }
             }
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { FlightDestination(key: $0) }
             .navigationDestination(for: SearchRoute.self) { route in
                 switch route {
