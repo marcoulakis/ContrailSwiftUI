@@ -45,6 +45,12 @@ enum ProviderKind: String, CaseIterable, Identifiable {
 }
 
 enum ProviderFactory {
+    /// Live data is on when AeroDataBox is chosen and a key is saved.
+    static var isLive: Bool {
+        UserDefaults.standard.string(forKey: SettingsKeys.provider) == ProviderKind.aeroDataBox.rawValue
+            && !(Keychain.string(for: SettingsKeys.rapidAPIKey) ?? "").isEmpty
+    }
+
     static func current(defaults: UserDefaults = .standard) -> FlightDataProvider {
         let kind = ProviderKind(rawValue: defaults.string(forKey: SettingsKeys.provider) ?? "") ?? .simulated
         switch kind {
@@ -60,6 +66,7 @@ enum SettingsKeys {
     static let provider = "provider"
     static let units = "distanceUnits"
     static let rapidAPIKey = "rapidapi.aerodatabox.key"
+    static let isPro = "contrailPro"
 }
 
 enum DistanceUnit: String, CaseIterable, Identifiable {

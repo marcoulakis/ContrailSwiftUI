@@ -55,6 +55,12 @@ struct MyFlightsView: View {
             .navigationDestination(for: String.self) { key in
                 FlightDestination(key: key)
             }
+            .navigationDestination(for: SearchRoute.self) { route in
+                switch route {
+                case .flight(let number): FlightLookupView(number: number)
+                case .airport(let code): AirportView(code: code)
+                }
+            }
         }
     }
 
@@ -92,54 +98,103 @@ struct FlightRow: View {
     var body: some View {
         let s = flight.snapshot
         TimelineView(.periodic(from: .now, by: 30)) { ctx in
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 6) {
-                    Text(FlightNumber.display(s.number)).font(.subheadline.weight(.semibold))
-                    Text(Fmt.day(s.departure.scheduled, in: s.departure.airport.timeZone))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    StatusBadge(snapshot: s)
+            HStack(alignment: .center, spacing: 16) {
+                countdown(s, now: ctx.date)
+                    .frame(width: 72)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        AirlineLogo(code: s.airlineCode, size: 20)
+                        Text(FlightNumber.display(s.number)).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                        Spacer(minLength: 4)
+                        trailingStatus(s, now: ctx.date)
+                    }
+                    (Text(s.departure.airport.displayCity).fontWeight(.semibold)
+                     + Text(" to ").foregroundStyle(.secondary)
+                     + Text(s.arrival.airport.displayCity).fontWeight(.semibold))
+                        .font(.title3)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    HStack(spacing: 14) {
+                        endpoint(s, isDeparture: true, now: ctx.date)
+                        endpoint(s, isDeparture: false, now: ctx.date)
+                    }
+                    if s.status.isAirborne {
+                        ProgressView(value: s.progress(at: ctx.date)).tint(Tone.status(s).color)
+                    }
                 }
-                HStack(alignment: .firstTextBaseline) {
-                    endpoint(s.departure, alignment: .leading)
-                    Spacer()
-                    ThemedPlane(size: 18, heading: 90)
-                    Spacer()
-                    endpoint(s.arrival, alignment: .trailing)
-                }
-                if s.status.isAirborne {
-                    ProgressView(value: s.progress(at: ctx.date)).tint(Tone.status(s).color)
-                }
-                Text(headline(s, now: ctx.date))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, 6)
         }
     }
 
-    private func endpoint(_ e: FlightEndpoint, alignment: HorizontalAlignment) -> some View {
-        VStack(alignment: alignment, spacing: 0) {
-            Text(e.airport.code).font(.title2.weight(.bold)).fontDesign(.rounded)
-            Text(Fmt.time(e.best, in: e.airport.timeZone))
-                .font(.subheadline.weight(.medium))
-                .monospacedDigit()
-                .foregroundStyle(Tone.punctuality(e.delayMinutes).color)
+    /// Big number + unit until departure (or landing while in the air).
+    private func countdown(_ s: FlightSnapshot, now: Date) -> some View {
+        let target = s.status.isAirborne ? (s.arrival.runway ?? s.arrival.best) : (s.departure.best ?? s.serviceDate)
+        let (value, unit) = Self.countdownParts(to: target, now: now, status: s.status)
+        return VStack(spacing: 0) {
+            Text(value).font(.system(size: 38, weight: .semibold, design: .rounded)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.5)
+            Text(unit).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
         }
     }
 
-    private func headline(_ s: FlightSnapshot, now: Date) -> String {
+    static func countdownParts(to target: Date?, now: Date, status: FlightStatus) -> (String, String) {
+        if status == .canceled { return ("—", "CANCELED") }
+        if status == .arrived { return ("✓", "LANDED") }
+        guard let target else { return ("—", "") }
+        let seconds = target.timeIntervalSince(now)
+        if seconds <= 0 { return status.isAirborne ? ("0", "MIN LEFT") : ("Now", "") }
+        let minutes = Int((seconds / 60).rounded(.up))
+        if minutes < 60 { return ("\(minutes)", status.isAirborne ? "MIN LEFT" : minutes == 1 ? "MINUTE" : "MINUTES") }
+        let hours = Int(seconds / 3600)
+        if hours < 24 { return ("\(hours)", hours == 1 ? "HOUR" : "HOURS") }
+        var cal = Calendar.current; cal.timeZone = .current
+        let days = max(1, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: target)).day ?? 1)
+        return ("\(days)", days == 1 ? "DAY" : "DAYS")
+    }
+
+    @ViewBuilder
+    private func trailingStatus(_ s: FlightSnapshot, now: Date) -> some View {
+        let soon = (s.departure.best ?? .distantFuture).timeIntervalSince(now) < 24 * 3600
+        if s.status.isAirborne || s.status.isFinal || soon {
+            let tone = Tone.status(s)
+            HStack(spacing: 4) {
+                Text(s.status.isAirborne ? "Lands" : s.status.isFinal ? "" : "Departs").foregroundStyle(.secondary)
+                Text(statusWord(s)).foregroundStyle(tone == .neutral ? .green : tone.color)
+            }
+            .font(.subheadline.weight(.medium))
+        } else {
+            Text(Fmt.day(s.departure.scheduled ?? s.serviceDate, in: s.departure.airport.timeZone))
+                .font(.subheadline).foregroundStyle(.secondary)
+        }
+    }
+
+    private func statusWord(_ s: FlightSnapshot) -> String {
         switch s.status {
         case .canceled: return "Canceled"
         case .diverted: return "Diverted"
-        case .arrived: return "Landed \(Fmt.relative(s.arrival.best, now: now))"
+        case .arrived: return "Landed"
         default:
-            if s.status.isAirborne { return "Lands \(Fmt.relative(s.arrival.best, now: now))" }
-            var parts = ["Departs \(Fmt.relative(s.departure.best, now: now))"]
-            if let gate = s.departure.gate { parts.append("Gate \(gate)") }
-            return parts.joined(separator: " · ")
+            let d = s.status.isAirborne ? s.arrival.delayMinutes : s.departure.delayMinutes
+            guard let d else { return "On Time" }
+            if d <= -5 { return "Early" }
+            return d < 5 ? "On Time" : "\(Fmt.duration(Double(d) * 60)) Late"
         }
+    }
+
+    private func endpoint(_ s: FlightSnapshot, isDeparture: Bool, now: Date) -> some View {
+        let e = isDeparture ? s.departure : s.arrival
+        let live = (s.departure.best ?? .distantFuture).timeIntervalSince(now) < 24 * 3600 || s.status.isAirborne
+        let tone = Tone.punctuality(e.delayMinutes)
+        let color: Color = live ? (tone == .neutral ? .green : tone.color) : .secondary
+        return HStack(spacing: 6) {
+            DirectionBadge(isDeparture: isDeparture, tint: color)
+            Text(e.airport.code).foregroundStyle(.secondary)
+            Text(e.best.map { Fmt.time($0, in: e.airport.timeZone) } ?? "—")
+                .foregroundStyle(live ? color : .primary)
+                .monospacedDigit()
+        }
+        .font(.subheadline.weight(.medium))
     }
 }
 

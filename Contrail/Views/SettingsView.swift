@@ -12,6 +12,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKeys.provider) private var provider: ProviderKind = .simulated
     @AppStorage(SettingsKeys.units) private var units: DistanceUnit = .miles
     @AppStorage(PlaneTheme.storageKey) private var planeTheme: PlaneTheme = .classic
+    @AppStorage(SettingsKeys.isPro) private var isPro = false
 
     @State private var apiKey = Keychain.string(for: SettingsKeys.rapidAPIKey) ?? ""
     @State private var testResult: String?
@@ -88,6 +89,14 @@ struct SettingsView: View {
                     Text("Airplane")
                 } footer: {
                     Text("Shown on the map, in your flights and in the live flight bar.")
+                }
+
+                Section {
+                    Toggle(isOn: $isPro) {
+                        HStack(spacing: 8) { Text("Contrail Pro"); ProTag() }
+                    }
+                } footer: {
+                    Text("On-time record, your plane's age and inbound flight. Purchases aren't set up yet, so this switch unlocks Pro for testing.")
                 }
 
                 Section("Units") {

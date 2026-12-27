@@ -69,6 +69,12 @@ struct LogbookView: View {
                 }
             }
             .navigationDestination(for: String.self) { FlightDestination(key: $0) }
+            .navigationDestination(for: SearchRoute.self) { route in
+                switch route {
+                case .flight(let number): FlightLookupView(number: number)
+                case .airport(let code): AirportView(code: code)
+                }
+            }
         }
     }
 

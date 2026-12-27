@@ -18,6 +18,7 @@ struct AirlineEntry: Identifiable, Hashable {
     var otherIATA: [String] = []
     var otherICAO: [String] = []
 
+    var alliance: String? { Directory.alliances.first { $0.value.contains(iata) }?.key }
     var allIATA: [String] { [iata] + otherIATA }
     var allICAO: [String] { [icao] + otherICAO }
     /// "LA · JJ · 4M · LAN · TAM"
@@ -25,6 +26,12 @@ struct AirlineEntry: Identifiable, Hashable {
 }
 
 enum Directory {
+    static let alliances: [String: Set<String>] = [
+        "Star Alliance": ["A3", "AC", "AI", "AV", "BR", "CA", "CM", "ET", "LH", "LO", "LX", "MS", "NH", "NZ", "OS", "OU", "OZ", "SA", "SK", "SN", "SQ", "TG", "TK", "TP", "UA", "ZH"],
+        "oneworld": ["AA", "AS", "AY", "BA", "CX", "IB", "JL", "MH", "QF", "QR", "RJ", "UL", "AT", "WY", "FJ"],
+        "SkyTeam": ["AF", "AM", "AR", "AZ", "CI", "DL", "GA", "KE", "KL", "KQ", "ME", "MU", "RO", "SV", "UX", "VN", "VS", "MF"],
+    ]
+
     static let airlines: [AirlineEntry] = [
         .init(iata: "AA", icao: "AAL", name: "American Airlines", countryCode: "US", otherIATA: ["MQ", "OH", "PT"], otherICAO: ["ENY", "JIA", "PDT"]),
         .init(iata: "DL", icao: "DAL", name: "Delta Air Lines", countryCode: "US", otherIATA: ["9E"], otherICAO: ["EDV"]),

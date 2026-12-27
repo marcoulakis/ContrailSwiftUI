@@ -288,3 +288,34 @@ final class FlightCSVTests: XCTestCase {
         XCTAssertEqual(rows, [["a", "b, c", "d \"e\""], ["1", "2", "3"]])
     }
 }
+
+final class InsightsTests: XCTestCase {
+    func testDateSpanMinutes() {
+        XCTAssertEqual(FlightInsights.minutes("00:11:00"), 11)
+        XCTAssertEqual(FlightInsights.minutes("-00:04:30"), -5)
+        XCTAssertEqual(FlightInsights.minutes("01:05:00"), 65)
+        XCTAssertEqual(FlightInsights.minutes("1.02:00:00"), 1560)
+        XCTAssertNil(FlightInsights.minutes("x"))
+    }
+
+    func testPunctualityBuckets() {
+        typealias B = FlightInsights.FlightDelaysDTO.Bracket
+        let entry = FlightInsights.FlightDelaysDTO.Entry(
+            airportIcao: "LEMD", class: "Flight", medianDelay: "00:24:00", numConsideredFlights: 10,
+            numFlightsDelayedBrackets: [B(delayedFrom: "-00:30:00", delayedTo: "-00:10:00", num: 1, percentage: nil),
+                                        B(delayedFrom: "00:00:00", delayedTo: "00:15:00", num: 3, percentage: nil),
+                                        B(delayedFrom: "00:15:00", delayedTo: "00:30:00", num: 3, percentage: nil),
+                                        B(delayedFrom: "01:00:00", delayedTo: nil, num: 3, percentage: nil)])
+        let r = FlightInsights.record(from: entry)
+        XCTAssertEqual(r.medianDelayMinutes, 24)
+        XCTAssertEqual(r.buckets.map(\.share), [0.1, 0.3, 0.3, 0, 0.3])
+        XCTAssertEqual(r.lateShare, 0.6, accuracy: 0.001)
+    }
+
+    func testCountdown() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertEqual(FlightRow.countdownParts(to: now.addingTimeInterval(53 * 60), now: now, status: .scheduled).1, "MINUTES")
+        XCTAssertEqual(FlightRow.countdownParts(to: now.addingTimeInterval(53 * 60), now: now, status: .scheduled).0, "53")
+        XCTAssertEqual(FlightRow.countdownParts(to: now.addingTimeInterval(5 * 3600), now: now, status: .scheduled).0, "5")
+    }
+}
