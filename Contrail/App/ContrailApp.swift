@@ -112,6 +112,7 @@ final class AppState {
     /// The airport screen open over the tabs, if any.
     var airport: AirportInfo?
     var showingAirportFinder = false
+    var showingWeatherLayers = false
     /// Where the map is looking, for "airports near here".
     var mapCenter: AirportInfo.Coordinate?
     /// Height of the sheet over the map.

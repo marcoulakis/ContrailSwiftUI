@@ -22,7 +22,8 @@ struct RootView: View {
 
         FlightMapView(flights: appState.airport == nil ? mapFlights : [], airport: appState.airport,
                       onCenterChange: { appState.mapCenter = .init(latitude: $0.latitude, longitude: $0.longitude) },
-                      onTower: { appState.showingAirportFinder = true })
+                      onTower: { appState.showingAirportFinder = true },
+                      onWeather: { appState.showingWeatherLayers = true })
             .ignoresSafeArea()
             .sheet(isPresented: .constant(true)) {
                 ZStack {
@@ -37,6 +38,7 @@ struct RootView: View {
                     Color.clear.sheet(isPresented: $appState.showingAirportFinder) {
                         AirportFinder(center: appState.mapCenter) { appState.openAirport($0) }
                     }
+                    Color.clear.sheet(isPresented: $appState.showingWeatherLayers) { WeatherLayersSheet() }
                 }
                     .presentationDetents([AppState.peekDetent, .medium, .large], selection: $appState.detent)
                     .presentationBackgroundInteraction(.enabled(upThrough: .medium))

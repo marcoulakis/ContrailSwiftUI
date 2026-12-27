@@ -537,3 +537,35 @@ final class AirportBoardTests: XCTestCase {
         XCTAssertEqual(AirportHeader.offset(TimeZone(identifier: "Asia/Kolkata")!, at: .now), "GMT+5:30")
     }
 }
+
+@MainActor
+final class WeatherLayerTests: XCTestCase {
+    func testTileMathRoundTrips() {
+        XCTAssertEqual(WeatherTiles.lon(x: WeatherTiles.tileX(-3.7, z: 6), z: 6), -3.7, accuracy: 1e-9)
+        XCTAssertEqual(WeatherTiles.lat(y: WeatherTiles.tileY(40.4, z: 6), z: 6), 40.4, accuracy: 1e-9)
+        XCTAssertEqual(Int(WeatherTiles.tileX(0, z: 1)), 1)
+    }
+
+    func testTilesStayInsideTheLayerAndAreCapped() {
+        // Whole world asked of US radar: only tiles over the US.
+        let us = WeatherTiles.tiles(layer: .usRadar, south: -85, north: 85, west: -180, east: 180, widthPoints: 390)
+        XCTAssertFalse(us.isEmpty)
+        XCTAssertTrue(us.allSatisfy { WeatherTiles.lon(x: Double($0.x), z: $0.z) < -55 })
+        // Europe asked of US radar: nothing.
+        XCTAssertTrue(WeatherTiles.tiles(layer: .usRadar, south: 35, north: 60, west: -10, east: 30, widthPoints: 390).isEmpty)
+        let close = WeatherTiles.tiles(layer: .euRadar, south: 40, north: 41, west: -4, east: -3, widthPoints: 390)
+        XCTAssertTrue(close.allSatisfy { $0.z <= WeatherLayer.euRadar.maxZoom })
+        XCTAssertLessThanOrEqual(WeatherTiles.tiles(layer: .global, south: -85, north: 85, west: -180, east: 180, widthPoints: 1200).count, 42)
+    }
+
+    func testAffineMapsTrianglesExactly() throws {
+        let s = [CGPoint(x: 0, y: 0), CGPoint(x: 10, y: 0), CGPoint(x: 10, y: 10)]
+        let d = [CGPoint(x: 5, y: 7), CGPoint(x: 25, y: 9), CGPoint(x: 21, y: 30)]
+        let t = try XCTUnwrap(WeatherOverlay.affine(s, d))
+        for (a, b) in zip(s, d) {
+            let p = a.applying(t)
+            XCTAssertEqual(p.x, b.x, accuracy: 1e-6)
+            XCTAssertEqual(p.y, b.y, accuracy: 1e-6)
+        }
+    }
+}
