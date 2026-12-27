@@ -14,7 +14,8 @@ struct FlightMapView: View {
     var interactive = true
     var showsPlanes = true
 
-    @State private var camera: MapCameraPosition = .automatic
+    @State private var camera: MapCameraPosition = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: 20, longitude: -30), distance: 25_000_000))
+    @AppStorage("mapSatellite") private var satellite = true
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 15)) { context in
@@ -39,7 +40,10 @@ struct FlightMapView: View {
                     }
                 }
             }
-            .mapStyle(.standard(elevation: .realistic, pointsOfInterest: .excludingAll))
+            // Realistic elevation makes Apple Maps render a 3D globe when zoomed out.
+            .mapStyle(satellite
+                      ? .hybrid(elevation: .realistic, pointsOfInterest: .excludingAll)
+                      : .standard(elevation: .realistic, pointsOfInterest: .excludingAll))
             .mapControls {
                 if interactive {
                     MapCompass()
@@ -47,24 +51,45 @@ struct FlightMapView: View {
                 }
             }
         }
+        .overlay(alignment: .topTrailing) {
+            if interactive {
+                Button {
+                    withAnimation { satellite.toggle() }
+                } label: {
+                    Image(systemName: satellite ? "map" : "globe.americas.fill")
+                        .font(.system(size: 17, weight: .medium))
+                        .frame(width: 44, height: 44)
+                        .glassCircle()
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, 12)
+                .padding(.top, 110)
+                .accessibilityLabel(satellite ? "Show standard map" : "Show satellite globe")
+            }
+        }
         .onAppear(perform: fit)
         .onChange(of: flights.map(\.key)) { withAnimation { fit() } }
     }
 
+    /// Frames the routes on the globe: centered on their middle, far enough away
+    /// that long-haul routes show the Earth's curvature.
     private func fit() {
-        let routes = flights.compactMap { f -> [CLLocationCoordinate2D]? in
+        let points = flights.flatMap { f -> [CLLocationCoordinate2D] in
             let s = f.snapshot
-            guard let a = s.departure.airport.coordinate, let b = s.arrival.airport.coordinate else { return nil }
+            guard let a = s.departure.airport.coordinate, let b = s.arrival.airport.coordinate else { return [] }
             return GeoMath.greatCircle(a, b, segments: 16)
         }
-        // Routes across the antimeridian break a flat bounding box; let MapKit frame those.
-        let crossesDateLine = routes.contains { r in zip(r, r.dropFirst()).contains { abs($0.longitude - $1.longitude) > 180 } }
-        guard !crossesDateLine, let rect = GeoMath.boundingRect(routes.flatMap { $0 }, paddingFraction: 0.25),
-              rect.width < MKMapRect.world.width * 0.6 else {
-            camera = .automatic
+        guard let center = GeoMath.centroid(points) else {
+            camera = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: 20, longitude: -30), distance: 25_000_000))
             return
         }
-        camera = .rect(rect)
+        let spanKm = points.map { GeoMath.distanceKm(center, $0) }.max() ?? 0
+        // Roughly 3.5× the farthest point keeps everything in view above the sheet.
+        let distance = min(28_000_000, max(1_500_000, spanKm * 1000 * 3.5))
+        // Nudge the view south so the route sits above the sheet.
+        let shifted = CLLocationCoordinate2D(latitude: max(-80, center.latitude - spanKm / 111 * 0.45),
+                                             longitude: center.longitude)
+        camera = .camera(MapCamera(centerCoordinate: shifted, distance: distance, heading: 0, pitch: 0))
     }
 }
 

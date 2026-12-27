@@ -46,6 +46,20 @@ enum GeoMath {
         (0...segments).map { interpolate(a, b, fraction: Double($0) / Double(segments)) }
     }
 
+    /// Spherical mean of coordinates (works across the antimeridian).
+    static func centroid(_ coords: [CLLocationCoordinate2D]) -> CLLocationCoordinate2D? {
+        guard !coords.isEmpty else { return nil }
+        var x = 0.0, y = 0.0, z = 0.0
+        for c in coords {
+            let φ = c.latitude.radians, λ = c.longitude.radians
+            x += cos(φ) * cos(λ); y += cos(φ) * sin(λ); z += sin(φ)
+        }
+        let n = Double(coords.count)
+        x /= n; y /= n; z /= n
+        guard x * x + y * y + z * z > 1e-12 else { return coords.first }
+        return CLLocationCoordinate2D(latitude: atan2(z, sqrt(x * x + y * y)).degrees, longitude: atan2(y, x).degrees)
+    }
+
     /// A map rect that comfortably contains every coordinate.
     static func boundingRect(_ coords: [CLLocationCoordinate2D], paddingFraction: Double = 0.35) -> MKMapRect? {
         guard !coords.isEmpty else { return nil }

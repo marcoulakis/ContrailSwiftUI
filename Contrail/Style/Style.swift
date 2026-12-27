@@ -141,4 +141,14 @@ extension View {
             background(.regularMaterial, in: Capsule())
         }
     }
+
+    /// Liquid Glass circle on iOS 26+, regular material before that.
+    @ViewBuilder
+    func glassCircle() -> some View {
+        if #available(iOS 26.0, *) {
+            glassEffect(.regular.interactive(), in: .circle)
+        } else {
+            background(.regularMaterial, in: Circle())
+        }
+    }
 }

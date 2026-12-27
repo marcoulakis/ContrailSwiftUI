@@ -97,6 +97,11 @@ final class GeoAndFormattingTests: XCTestCase {
         XCTAssertEqual(GeoMath.distanceKm(atl, mid), GeoMath.distanceKm(mid, ord), accuracy: 0.5)
     }
 
+    func testCentroidAcrossDateLine() {
+        let c = GeoMath.centroid([CLLocationCoordinate2D(latitude: 0, longitude: 170), CLLocationCoordinate2D(latitude: 0, longitude: -170)])!
+        XCTAssertEqual(abs(c.longitude), 180, accuracy: 0.001)
+    }
+
     func testBearingRoughlyNorthNorthWest() {
         let b = GeoMath.bearing(atl, ord)
         XCTAssert((330...350).contains(b), "bearing \(b)")
