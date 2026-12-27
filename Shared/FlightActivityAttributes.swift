@@ -30,23 +30,36 @@ struct FlightActivityAttributes: ActivityAttributes {
         var headline: String
         var updatedAt: Date
 
-        /// What the countdown counts to, and how to label it.
-        var countdownTarget: Date? {
+        /// What the countdown counts to; nil when that moment has passed.
+        func countdownTarget(now: Date = .now) -> Date? {
+            let t: Date?
             switch phase {
-            case .beforeDeparture, .boarding: departureTime
-            case .taxiing, .inAir: arrivalTime
-            default: nil
+            case .beforeDeparture, .boarding: t = departureTime
+            case .taxiing, .inAir: t = arrivalTime
+            default: t = nil
+            }
+            guard let t, t > now else { return nil }
+            return t
+        }
+
+        /// Small words after the ticking timer.
+        var countdownSuffix: String {
+            switch phase {
+            case .beforeDeparture, .boarding: "to departure"
+            default: "to arrival"
             }
         }
 
-        var countdownLabel: String {
+        /// Shown instead of a timer when there's nothing left to count.
+        var settledText: String {
             switch phase {
-            case .beforeDeparture: "to departure"
-            case .boarding: "boarding · leaves in"
-            case .taxiing, .inAir: "to arrival"
-            case .landed: "landed"
-            case .canceled: "canceled"
-            case .diverted: "diverted"
+            case .beforeDeparture: "Departing now"
+            case .boarding: "Boarding now"
+            case .taxiing: "Taking off soon"
+            case .inAir: "Landing now"
+            case .landed: "Landed"
+            case .canceled: "Canceled"
+            case .diverted: "Diverted"
             }
         }
     }

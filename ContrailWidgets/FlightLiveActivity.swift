@@ -57,7 +57,7 @@ struct FlightLiveActivity: Widget {
                 }
                 .foregroundStyle(tone(s.departureDelayMinutes, s))
             } compactTrailing: {
-                if let target = s.countdownTarget, target > .now {
+                if let target = s.countdownTarget() {
                     Text(timerInterval: Date.now...target, countsDown: true)
                         .monospacedDigit()
                         .font(.caption.weight(.semibold))
@@ -86,41 +86,35 @@ struct LockScreenFlightView: View {
     let attributes: FlightActivityAttributes
     let state: FlightActivityAttributes.ContentState
 
+    // The Lock Screen gives a Live Activity about 160 points; stay well inside it.
     var body: some View {
         let a = attributes, s = state
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Text(a.airlineCode)
-                    .font(.caption2.weight(.heavy))
-                    .padding(.horizontal, 6).padding(.vertical, 3)
-                    .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 5))
-                Text(a.flightNumber).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                Spacer()
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "airplane").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                Text("\(a.flightNumber) · \(a.airlineName)").font(.caption.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+                Spacer(minLength: 4)
                 Text(statusWord(s))
-                    .font(.caption.weight(.bold))
-                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .font(.caption2.weight(.bold))
+                    .padding(.horizontal, 7).padding(.vertical, 2)
                     .background(tone(s.arrivalDelayMinutes, s).opacity(0.22), in: Capsule())
                     .foregroundStyle(tone(s.arrivalDelayMinutes, s))
             }
 
-            HStack(alignment: .bottom) {
+            HStack(alignment: .center, spacing: 8) {
                 endpoint(a.originCode, FlightActivityAttributes.time(s.departureTime, a.originTimeZone),
                          FlightActivityAttributes.punctuality(s.departureDelayMinutes), tone(s.departureDelayMinutes, s), .leading)
                 RouteTrack(progress: s.progress, color: tone(s.arrivalDelayMinutes, s))
-                    .padding(.horizontal, 8)
-                    .padding(.bottom, 22)
                 endpoint(a.destinationCode, FlightActivityAttributes.time(s.arrivalTime, a.destinationTimeZone),
                          FlightActivityAttributes.punctuality(s.arrivalDelayMinutes), tone(s.arrivalDelayMinutes, s), .trailing)
             }
 
-            Divider().overlay(.white.opacity(0.15))
-
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Countdown(state: s).font(.title3.weight(.bold))
-                    Text(s.headline).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            HStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Countdown(state: s).font(.subheadline.weight(.bold))
+                    Text(s.headline).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
-                Spacer()
+                Spacer(minLength: 4)
                 if s.phase == .landed, let belt = s.baggageBelt {
                     GatePill(text: belt, symbol: "suitcase.rolling.fill")
                 } else if s.phase == .beforeDeparture || s.phase == .boarding, let gate = s.departureGate {
@@ -131,15 +125,22 @@ struct LockScreenFlightView: View {
             }
         }
         .foregroundStyle(.white)
-        .padding(16)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
     }
 
     private func endpoint(_ code: String, _ time: String, _ note: String, _ color: Color, _ alignment: HorizontalAlignment) -> some View {
-        VStack(alignment: alignment, spacing: 1) {
-            Text(code).font(.title2.weight(.heavy))
-            Text(time).font(.headline).monospacedDigit().foregroundStyle(color)
+        VStack(alignment: alignment, spacing: 0) {
+            HStack(spacing: 5) {
+                if alignment == .trailing { Text(time).foregroundStyle(color) }
+                Text(code).fontWeight(.heavy)
+                if alignment == .leading { Text(time).foregroundStyle(color) }
+            }
+            .font(.headline)
+            .monospacedDigit()
             Text(note).font(.caption2.weight(.medium)).foregroundStyle(color.opacity(0.85))
         }
+        .fixedSize()
     }
 
     private func statusWord(_ s: FlightActivityAttributes.ContentState) -> String {
@@ -155,18 +156,18 @@ struct LockScreenFlightView: View {
     }
 }
 
-/// "1:42:10 to arrival", ticking without updates.
+/// "1:42:10 to arrival", ticking without updates; plain words once it's due.
 struct Countdown: View {
     let state: FlightActivityAttributes.ContentState
 
     var body: some View {
-        if let target = state.countdownTarget, target > .now {
+        if let target = state.countdownTarget() {
             HStack(spacing: 4) {
                 Text(timerInterval: Date.now...target, countsDown: true).monospacedDigit()
-                Text(state.countdownLabel).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                Text(state.countdownSuffix).font(.caption.weight(.medium)).foregroundStyle(.secondary)
             }
         } else {
-            Text(state.countdownLabel.capitalized)
+            Text(state.settledText)
         }
     }
 }
@@ -190,7 +191,8 @@ struct RouteTrack: View {
             }
             .frame(height: g.size.height)
         }
-        .frame(height: 16)
+        .frame(height: 14)
+        .frame(minWidth: 30)
     }
 }
 
@@ -199,12 +201,12 @@ struct GatePill: View {
     var symbol = "figure.walk"
 
     var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: symbol).font(.caption.weight(.heavy))
-            Text(text).font(.headline.weight(.bold)).monospacedDigit()
+        HStack(spacing: 3) {
+            Image(systemName: symbol).font(.caption2.weight(.heavy))
+            Text(text).font(.subheadline.weight(.bold)).monospacedDigit()
         }
         .foregroundStyle(.black)
-        .padding(.horizontal, 10).padding(.vertical, 4)
+        .padding(.horizontal, 8).padding(.vertical, 3)
         .background(Color.yellow, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
