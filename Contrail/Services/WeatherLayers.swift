@@ -131,6 +131,30 @@ final class WeatherTiles {
         }
     }
 
+    /// One tile for the map's tile overlay. Past the layer's last zoom level
+    /// the parent tile is fetched and the matching piece scaled up.
+    func tile(_ layer: WeatherLayer, _ t: TileKey) async -> CGImage? {
+        if layer == .euRadar { await refreshRainViewer() }
+        let p = WeatherTileOverlay.parent(of: t, maxZoom: layer.maxZoom)
+        let key = cacheKey(layer, p.key)
+        var image = images[key]
+        if image == nil, let url = url(layer, p.key) {
+            image = await Self.fetch(url)
+            if let image { store(key, image) }
+        }
+        guard let image else { return nil }
+        guard p.depth > 0 else { return image }
+        let side = Double(image.width) / Double(1 << p.depth)
+        let crop = CGRect(x: Double(p.offset.x) * side, y: Double(p.offset.y) * side, width: side, height: side).integral
+        guard let piece = image.cropping(to: crop),
+              let ctx = CGContext(data: nil, width: 256, height: 256, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .medium
+        ctx.draw(piece, in: CGRect(x: 0, y: 0, width: 256, height: 256))
+        return ctx.makeImage()
+    }
+
     private func store(_ key: String, _ image: CGImage?) {
         inFlight.remove(key)
         guard let image else { return }
@@ -142,7 +166,7 @@ final class WeatherTiles {
         }
     }
 
-    private func refreshRainViewer() async {
+    func refreshRainViewer() async {
         guard Date.now.timeIntervalSince(rainViewerFetched) > 5 * 60 else { return }
         rainViewerFetched = .now
         struct Maps: Decodable {

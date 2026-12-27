@@ -558,14 +558,10 @@ final class WeatherLayerTests: XCTestCase {
         XCTAssertLessThanOrEqual(WeatherTiles.tiles(layer: .global, south: -85, north: 85, west: -180, east: 180, widthPoints: 1200).count, 42)
     }
 
-    func testAffineMapsTrianglesExactly() throws {
-        let s = [CGPoint(x: 0, y: 0), CGPoint(x: 10, y: 0), CGPoint(x: 10, y: 10)]
-        let d = [CGPoint(x: 5, y: 7), CGPoint(x: 25, y: 9), CGPoint(x: 21, y: 30)]
-        let t = try XCTUnwrap(WeatherOverlay.affine(s, d))
-        for (a, b) in zip(s, d) {
-            let p = a.applying(t)
-            XCTAssertEqual(p.x, b.x, accuracy: 1e-6)
-            XCTAssertEqual(p.y, b.y, accuracy: 1e-6)
-        }
+    func testOverzoomUsesTheParentTile() {
+        let p = WeatherTileOverlay.parent(of: TileKey(z: 9, x: 300, y: 197), maxZoom: 7)
+        XCTAssertEqual(p.key, TileKey(z: 7, x: 75, y: 49))
+        XCTAssertEqual(p.depth, 2)
+        XCTAssertEqual(p.offset.x, 0); XCTAssertEqual(p.offset.y, 1)
     }
 }
