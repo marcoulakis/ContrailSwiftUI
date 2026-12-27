@@ -123,24 +123,18 @@ extension View {
     }
 }
 
-/// The sheet's background everywhere: solid black in dark mode (like the main
-/// sheet), the system background in light mode.
+/// The app's background: the system background (the dark gray the rest of
+/// the app shows in dark mode), so every screen matches the main list.
 struct ContrailBackground: ViewModifier {
-    @Environment(\.colorScheme) private var colorScheme
-
     func body(content: Content) -> some View {
-        content.background {
-            (colorScheme == .dark ? Color.black : Color(.systemBackground)).ignoresSafeArea()
-        }
+        content.background { Color(.systemBackground).ignoresSafeArea() }
     }
 }
 
-/// Same color for sheets presented on top (booking details, leave planner…).
+/// Sheets presented on top keep the same system background.
 struct ContrailSheetBackground: ViewModifier {
-    @Environment(\.colorScheme) private var colorScheme
-
     func body(content: Content) -> some View {
-        if colorScheme == .dark { content.presentationBackground(Color.black) } else { content }
+        content.presentationBackground(Color(.systemBackground))
     }
 }
 
