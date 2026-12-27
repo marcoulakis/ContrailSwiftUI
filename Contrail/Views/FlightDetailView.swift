@@ -431,7 +431,7 @@ struct FlightDetailView: View {
             let links = contactLinks(entry: entry, contacts: contacts)
             if !links.isEmpty {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                    ForEach(links, id: \.title) { link in
+                    ForEach(links, id: \.kind) { link in
                         Link(destination: link.url) {
                             HStack(spacing: 6) {
                                 link.icon.font(.subheadline.weight(.semibold)).frame(width: 18)
@@ -453,21 +453,26 @@ struct FlightDetailView: View {
         }
     }
 
-    private struct ContactLink { let title: String; let icon: Text; let url: URL }
+    private struct ContactLink { let kind: String; let title: String; let icon: Text; let url: URL }
 
     private func contactLinks(entry: AirlineEntry?, contacts: AirlineContacts?) -> [ContactLink] {
         var out: [ContactLink] = []
         if let url = entry?.website ?? contacts?.website.flatMap({ URL(string: $0) }) {
-            out.append(.init(title: "Website", icon: Text(Image(systemName: "globe")), url: url))
+            out.append(.init(kind: "web", title: "Website", icon: Text(Image(systemName: "globe")), url: url))
         }
         if let phone = contacts?.phone, let url = URL(string: "tel:" + phone.filter { $0.isNumber || $0 == "+" }) {
-            out.append(.init(title: phone, icon: Text(Image(systemName: "phone.fill")), url: url))
+            out.append(.init(kind: "phone", title: phone, icon: Text(Image(systemName: "phone.fill")), url: url))
+        } else if let name = entry?.name,
+                  let q = "\(name) customer service phone number".addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+                  let url = URL(string: "https://duckduckgo.com/?q=\(q)") {
+            // No verified number: look it up instead of guessing one.
+            out.append(.init(kind: "phone", title: "Phone", icon: Text(Image(systemName: "phone.fill")), url: url))
         }
         if let x = contacts?.x, let url = URL(string: "https://x.com/\(x)") {
-            out.append(.init(title: "@\(x)", icon: Text("𝕏").fontWeight(.heavy), url: url))
+            out.append(.init(kind: "x", title: "@\(x)", icon: Text("𝕏").fontWeight(.heavy), url: url))
         }
         if let ig = contacts?.instagram, let url = URL(string: "https://www.instagram.com/\(ig)") {
-            out.append(.init(title: "@\(ig)", icon: Text(Image(systemName: "camera")), url: url))
+            out.append(.init(kind: "instagram", title: "@\(ig)", icon: Text(Image(systemName: "camera")), url: url))
         }
         return out
     }
