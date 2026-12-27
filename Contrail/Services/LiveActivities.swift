@@ -18,7 +18,7 @@ enum LiveActivities {
     /// Updates the running Live Activity for one flight right after it refreshes.
     static func update(_ flight: TrackedFlight, now: Date = .now) async {
         guard let activity = Activity<FlightActivityAttributes>.activities.first(where: { $0.attributes.flightKey == flight.key }) else { return }
-        let state = contentState(for: flight.snapshot, now: now)
+        let state = contentState(for: flight, now: now)
         guard activity.content.state != state else { return }
         await activity.update(ActivityContent(state: state, staleDate: now.addingTimeInterval(30 * 60)))
     }
@@ -41,7 +41,7 @@ enum LiveActivities {
                 }
                 continue
             }
-            let state = contentState(for: flight.snapshot, now: now)
+            let state = contentState(for: flight, now: now)
             let ended = [.landed, .canceled, .diverted].contains(state.phase)
             let content = ActivityContent(state: state, staleDate: now.addingTimeInterval(30 * 60))
             if ended, flight.arrivalDate.addingTimeInterval(45 * 60) < now {
@@ -61,7 +61,7 @@ enum LiveActivities {
                 destinationCode: s.arrival.airport.code, destinationCity: s.arrival.airport.displayCity,
                 destinationTimeZoneID: s.arrival.airport.timeZone.identifier, flightKey: flight.key)
             _ = try? Activity.request(attributes: attributes,
-                                      content: ActivityContent(state: contentState(for: s, now: now),
+                                      content: ActivityContent(state: contentState(for: flight, now: now),
                                                                staleDate: now.addingTimeInterval(30 * 60)))
         }
     }
@@ -73,6 +73,14 @@ enum LiveActivities {
         if s.status == .canceled { return dep > now.addingTimeInterval(-3600) && dep < now.addingTimeInterval(4 * 3600) }
         let arr = s.arrival.best ?? f.arrivalDate
         return dep.timeIntervalSince(now) < 4 * 3600 && arr.addingTimeInterval(45 * 60) > now
+    }
+
+    /// State for a tracked flight, including the seat the traveller entered.
+    static func contentState(for flight: TrackedFlight, now: Date) -> FlightActivityAttributes.ContentState {
+        var state = contentState(for: flight.snapshot, now: now)
+        state.seat = flight.seat.isEmpty ? nil : flight.seat
+        state.seatSymbol = flight.seat.isEmpty && flight.seatType.isEmpty ? nil : BookingOptions.seatSymbol(flight.seatType)
+        return state
     }
 
     static func contentState(for s: FlightSnapshot, now: Date) -> FlightActivityAttributes.ContentState {

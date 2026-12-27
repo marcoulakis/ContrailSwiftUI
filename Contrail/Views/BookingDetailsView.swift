@@ -98,6 +98,7 @@ struct BookingDetailsView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.fontWeight(.semibold) }
             }
             .onAppear { focus = focusSeat ? .seat : (flight.confirmationCode.isEmpty ? .code : nil) }
+            .onDisappear { Task { await LiveActivities.update(flight) } }
         }
         // Keep the layout compact even with larger system text sizes.
         .dynamicTypeSize(...DynamicTypeSize.large)

@@ -29,6 +29,21 @@ struct FlightActivityAttributes: ActivityAttributes {
         /// Short line under the times, e.g. "Boarding at gate E69".
         var headline: String
         var updatedAt: Date
+        /// The traveller's seat ("31") and an SF Symbol for its type.
+        var seat: String? = nil
+        var seatSymbol: String? = nil
+
+        /// Caption under the countdown: "UNTIL GATE ARRIVAL", "UNTIL DEPARTURE · GATE E69"…
+        var countdownCaption: String {
+            switch phase {
+            case .beforeDeparture, .boarding:
+                return "UNTIL DEPARTURE" + (departureGate.map { " · GATE \($0)" } ?? "")
+            case .taxiing, .inAir:
+                return "UNTIL GATE ARRIVAL" + (arrivalGate.map { " · GATE \($0)" } ?? "")
+            case .landed: return baggageBelt.map { "BAGS AT BELT \($0)" } ?? headline.uppercased()
+            case .canceled, .diverted: return headline.uppercased()
+            }
+        }
 
         /// What the countdown counts to; nil when that moment has passed.
         func countdownTarget(now: Date = .now) -> Date? {
