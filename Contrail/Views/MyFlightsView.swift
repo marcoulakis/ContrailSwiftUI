@@ -66,6 +66,8 @@ struct MyFlightsView: View {
             // Full width, on the sheet's own background.
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 12))
+            // No line above the first flight.
+            .listRowSeparator(.hidden, edges: .top)
             .swipeActions {
                 Button("Delete", systemImage: "trash", role: .destructive) { context.delete(flight) }
             }
@@ -122,6 +124,7 @@ struct FlightRow: View {
                         ProgressView(value: s.progress(at: ctx.date)).tint(Tone.status(s).color)
                     }
                 }
+                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             }
             .padding(.vertical, 6)
         }
