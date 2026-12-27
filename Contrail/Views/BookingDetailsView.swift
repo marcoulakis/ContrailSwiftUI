@@ -19,6 +19,9 @@ enum BookingOptions {
         ("Business", "Business", "b.circle.fill"), ("First", "First Class", "f.circle.fill"),
         ("Private", "Private", "crown.fill"),
     ]
+    static func seatSymbol(_ type: String) -> String {
+        seatTypes.first { $0.0 == type }?.1 ?? "carseat.right.fill"
+    }
     static let reasons: [(String, String)] = [
         ("Personal", "beach.umbrella.fill"), ("Business", "briefcase.fill"), ("Crew", "c.circle.fill"),
     ]
@@ -35,20 +38,18 @@ struct BookingDetailsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 24) {
                     section("Booking Code") {
                         InputRow(symbol: "ticket.fill") {
                             TextField("ABC123", text: upper($flight.confirmationCode))
                                 .focused($focus, equals: .code)
                                 .submitLabel(.next)
                                 .onSubmit { focus = .seat }
-                            if flight.confirmationCode.isEmpty {
-                                Button("PASTE") { paste() }
-                                    .font(.caption.weight(.bold))
-                                    .foregroundStyle(.primary)
-                                    .padding(.horizontal, 9).padding(.vertical, 4)
-                                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 7))
-                            }
+                            Button("PASTE") { paste() }
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Color(.systemBackground))
+                                .padding(.horizontal, 9).padding(.vertical, 4)
+                                .background(Color(.systemGray), in: RoundedRectangle(cornerRadius: 8))
                         }
                     }
 
@@ -87,7 +88,7 @@ struct BookingDetailsView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 18)
+                .padding(.horizontal, 16)
                 .padding(.vertical, 8)
             }
             .scrollDismissesKeyboard(.interactively)
@@ -103,8 +104,8 @@ struct BookingDetailsView: View {
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.subheadline.weight(.semibold))
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.title3.weight(.semibold))
             content()
         }
     }
@@ -128,15 +129,15 @@ private struct InputRow<Content: View>: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: symbol).font(.subheadline).foregroundStyle(.secondary).frame(width: 20)
+            Image(systemName: symbol).font(.body).foregroundStyle(.secondary).frame(width: 24)
             content
         }
-        .font(.body)
+        .font(.title3)
         .textInputAutocapitalization(.characters)
         .autocorrectionDisabled()
-        .padding(.horizontal, 14)
-        .frame(minHeight: 44)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+        .padding(.horizontal, 16)
+        .frame(minHeight: 48)
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
     }
 }
 
@@ -149,11 +150,11 @@ private struct Chip: View {
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(.subheadline.weight(selected ? .semibold : .regular))
-                .padding(.horizontal, 11).padding(.vertical, 6)
-                .foregroundStyle(selected ? Color(.systemBackground) : .primary)
-                .background(selected ? Color.primary : .clear, in: Capsule())
-                .overlay(Capsule().strokeBorder(Color(.separator), lineWidth: selected ? 0 : 1))
+                .font(.body)
+                .padding(.horizontal, 14).padding(.vertical, 9)
+                .foregroundStyle(selected ? Color.accentColor : .primary)
+                .background(selected ? Color.accentColor.opacity(0.18) : .clear, in: Capsule())
+                .overlay(Capsule().strokeBorder(selected ? Color.accentColor : Color(.separator), lineWidth: selected ? 2 : 1.5))
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.selection, trigger: selected)

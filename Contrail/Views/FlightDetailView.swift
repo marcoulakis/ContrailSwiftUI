@@ -21,6 +21,7 @@ struct FlightDetailView: View {
     @State private var isRefreshing = false
     @State private var confirmingDelete = false
     @State private var editingField: EditField?
+    @State private var copied = false
     @State private var planningLeave = false
 
     @State private var aircraft: AircraftDetails?
@@ -282,39 +283,50 @@ struct FlightDetailView: View {
                     HStack {
                         Image(systemName: "ticket.fill").font(.title3)
                         Spacer()
-                        if flight.confirmationCode.isEmpty {
-                            Button("PASTE") {
+                        let empty = flight.confirmationCode.isEmpty
+                        Button(empty ? "PASTE" : (copied ? "COPIED" : "COPY")) {
+                            if empty {
                                 if let p = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines),
                                    !p.isEmpty, p.count <= 12 {
                                     flight.confirmationCode = p.uppercased()
                                 }
+                            } else {
+                                UIPasteboard.general.string = flight.confirmationCode
+                                copied = true
+                                Task { try? await Task.sleep(for: .seconds(1.5)); copied = false }
                             }
-                            .font(.subheadline.weight(.bold))
-                            .padding(.horizontal, 12).padding(.vertical, 6)
-                            .background(Color.accentColor.opacity(0.18), in: Capsule())
                         }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.accentColor)
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(Color.accentColor.opacity(0.18), in: RoundedRectangle(cornerRadius: 9))
                     }
+                    .frame(height: 30)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Confirmation").font(.headline)
-                        Text(flight.confirmationCode.isEmpty ? "Tap to add" : flight.confirmationCode)
-                            .font(.subheadline.weight(.medium)).foregroundStyle(.secondary).monospaced()
+                        Text(flight.confirmationCode.isEmpty ? "Add Code" : flight.confirmationCode)
+                            .font(.title3.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text("Booking Code").font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
             }
             Button { editingField = .seat } label: {
                 Card(padding: 18) {
-                    Image(systemName: "carseat.right.fill").font(.title3).frame(height: 28)
+                    Image(systemName: BookingOptions.seatSymbol(flight.seatType)).font(.title3).frame(height: 30)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Seat").font(.headline)
-                        Text(flight.seat.isEmpty && flight.seatType.isEmpty ? "Tap to add"
-                             : [flight.seat, flight.seatType, flight.cabin == "First" ? "First Class" : flight.cabin].filter { !$0.isEmpty }.joined(separator: " · "))
-                            .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                        Text(flight.seat.isEmpty ? "Add Seat" : "Seat \(flight.seat)")
+                            .font(.title3.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(seatSubtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
             }
         }
         .buttonStyle(.plain)
         .padding(.top, 12)
+    }
+
+    private var seatSubtitle: String {
+        let parts = [flight.seatType, flight.cabin == "First" ? "First Class" : flight.cabin].filter { !$0.isEmpty }
+        return parts.isEmpty ? (flight.seat.isEmpty ? "Tap to Add" : "Tap to Edit") : parts.joined(separator: " · ")
     }
 
     @ViewBuilder
