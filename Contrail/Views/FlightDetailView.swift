@@ -233,7 +233,7 @@ struct FlightDetailView: View {
                         if isDeparture {
                             InfoChip(symbol: "arrow.up.right", value: e.gate)
                         } else {
-                            InfoChip(symbol: "suitcase.rolling.fill", value: e.baggageBelt)
+                            InfoChip(symbol: "suitcase.cart.fill", value: e.baggageBelt)
                             InfoChip(value: e.gate)
                         }
                     }

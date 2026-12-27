@@ -46,7 +46,7 @@ struct FlightLiveActivity: Widget {
                             if let gate = s.departureGate, s.phase == .beforeDeparture || s.phase == .boarding {
                                 GatePill(text: gate)
                             } else if let belt = s.baggageBelt, s.phase == .landed {
-                                GatePill(text: belt, symbol: "suitcase.rolling.fill")
+                                GatePill(text: belt, symbol: "suitcase.cart.fill")
                             }
                         }
                     }
@@ -132,7 +132,7 @@ struct LockScreenFlightView: View {
                     }
                     Spacer(minLength: 4)
                     if let belt = s.baggageBelt {
-                        GatePill(text: FlightActivityAttributes.trimmedBelt(belt), symbol: "suitcase.rolling.fill")
+                        GatePill(text: FlightActivityAttributes.trimmedBelt(belt), symbol: "suitcase.cart.fill")
                     }
                 }
                 .padding(.horizontal, 16)
