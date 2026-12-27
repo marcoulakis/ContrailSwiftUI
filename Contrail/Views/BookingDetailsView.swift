@@ -38,7 +38,7 @@ struct BookingDetailsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 18) {
                     section("Booking Code") {
                         InputRow(symbol: "ticket.fill") {
                             TextField("ABC123", text: upper($flight.confirmationCode))
@@ -46,9 +46,9 @@ struct BookingDetailsView: View {
                                 .submitLabel(.next)
                                 .onSubmit { focus = .seat }
                             Button("PASTE") { paste() }
-                                .font(.footnote.weight(.semibold))
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(Color(.systemBackground))
-                                .padding(.horizontal, 9).padding(.vertical, 4)
+                                .padding(.horizontal, 8).padding(.vertical, 3)
                                 .background(Color(.systemGray), in: RoundedRectangle(cornerRadius: 8))
                         }
                     }
@@ -99,13 +99,15 @@ struct BookingDetailsView: View {
             }
             .onAppear { focus = focusSeat ? .seat : (flight.confirmationCode.isEmpty ? .code : nil) }
         }
+        // Keep the layout compact even with larger system text sizes.
+        .dynamicTypeSize(...DynamicTypeSize.large)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.title3.weight(.semibold))
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.headline)
             content()
         }
     }
@@ -129,15 +131,15 @@ private struct InputRow<Content: View>: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: symbol).font(.body).foregroundStyle(.secondary).frame(width: 24)
+            Image(systemName: symbol).font(.subheadline).foregroundStyle(.secondary).frame(width: 20)
             content
         }
-        .font(.title3)
+        .font(.body)
         .textInputAutocapitalization(.characters)
         .autocorrectionDisabled()
-        .padding(.horizontal, 16)
-        .frame(minHeight: 48)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+        .padding(.horizontal, 14)
+        .frame(minHeight: 42)
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -150,11 +152,11 @@ private struct Chip: View {
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(.body)
-                .padding(.horizontal, 14).padding(.vertical, 9)
+                .font(.subheadline)
+                .padding(.horizontal, 11).padding(.vertical, 6)
                 .foregroundStyle(selected ? Color.accentColor : .primary)
                 .background(selected ? Color.accentColor.opacity(0.18) : .clear, in: Capsule())
-                .overlay(Capsule().strokeBorder(selected ? Color.accentColor : Color(.separator), lineWidth: selected ? 2 : 1.5))
+                .overlay(Capsule().strokeBorder(selected ? Color.accentColor : Color(.separator), lineWidth: selected ? 1.5 : 1))
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.selection, trigger: selected)

@@ -279,9 +279,9 @@ struct FlightDetailView: View {
     private var bookingCards: some View {
         HStack(alignment: .top, spacing: 14) {
             Button { editingField = .booking } label: {
-                Card(padding: 18) {
+                Card(padding: 14) {
                     HStack {
-                        Image(systemName: "ticket.fill").font(.title3)
+                        Image(systemName: "ticket.fill").font(.body)
                         Spacer()
                         let empty = flight.confirmationCode.isEmpty
                         Button(empty ? "PASTE" : (copied ? "COPIED" : "COPY")) {
@@ -296,26 +296,26 @@ struct FlightDetailView: View {
                                 Task { try? await Task.sleep(for: .seconds(1.5)); copied = false }
                             }
                         }
-                        .font(.subheadline.weight(.semibold))
+                        .font(.caption.weight(.bold))
                         .foregroundStyle(Color.accentColor)
-                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .padding(.horizontal, 8).padding(.vertical, 4)
                         .background(Color.accentColor.opacity(0.18), in: RoundedRectangle(cornerRadius: 9))
                     }
-                    .frame(height: 30)
+                    .frame(height: 24)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(flight.confirmationCode.isEmpty ? "Add Code" : flight.confirmationCode)
-                            .font(.title3.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                        Text("Booking Code").font(.subheadline).foregroundStyle(.secondary)
+                            .font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                        Text("Booking Code").font(.caption).foregroundStyle(.secondary)
                     }
                 }
             }
             Button { editingField = .seat } label: {
-                Card(padding: 18) {
-                    Image(systemName: BookingOptions.seatSymbol(flight.seatType)).font(.title3).frame(height: 30)
+                Card(padding: 14) {
+                    Image(systemName: BookingOptions.seatSymbol(flight.seatType)).font(.body).frame(height: 24)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(flight.seat.isEmpty ? "Add Seat" : "Seat \(flight.seat)")
-                            .font(.title3.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                        Text(seatSubtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                            .font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(seatSubtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
             }
