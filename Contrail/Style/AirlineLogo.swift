@@ -3,6 +3,8 @@
 //  Contrail
 //
 //  Airline emblems: symbol only, always on a transparent background.
+//  Bundled SVGs (Shared/AirlineLogos.xcassets, light + dark) win when present;
+//  otherwise icons are fetched at runtime as below.
 //  Icons are fetched once, cached, and cleaned up: if a source image comes
 //  with a solid background, it is removed by flood-filling from the edges.
 //  In dark mode, emblems that are too dark to read get a soft light outline.
@@ -23,10 +25,19 @@ struct AirlineLogo: View {
         URL(string: "https://www.gstatic.com/flights/airline_logos/70px/\(code.uppercased()).png")
     }
 
+    /// Bundled vector emblem (light/dark variants), if the app ships one.
+    static func bundled(_ brand: String) -> UIImage? {
+        UIImage(named: "airline-\(brand.lowercased())")
+    }
+
     var body: some View {
         let brand = Directory.brandCode(for: code)
         Group {
-            if let logo {
+            if let bundled = Self.bundled(brand) {
+                Image(uiImage: bundled)
+                    .resizable()
+                    .scaledToFit()
+            } else if let logo {
                 Image(uiImage: logo.image)
                     .resizable()
                     .interpolation(.high)
@@ -42,6 +53,7 @@ struct AirlineLogo: View {
         .frame(width: size, height: size)
         .accessibilityHidden(true)
         .task(id: brand) {
+            guard Self.bundled(brand) == nil else { return }
             logo = await AirlineLogoLoader.shared.logo(for: brand)
             failed = logo == nil
         }

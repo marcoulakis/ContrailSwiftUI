@@ -1,0 +1,836 @@
+{
+  "generated": "2026-12-27",
+  "count": 45,
+  "airlines": [
+    {
+      "iata": "AA",
+      "name": "American Airlines",
+      "files": {
+        "light": "aa-light.svg",
+        "dark": "aa-dark.svg",
+        "mono": "aa-mono.svg"
+      },
+      "website": "https://www.aa.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/americanairlines.svg",
+      "brandPage": "https://news.aa.com",
+      "colors": {
+        "light": "#0078D2",
+        "dark": "#0078D2",
+        "brand": "#0078D2"
+      }
+    },
+    {
+      "iata": "DL",
+      "name": "Delta Air Lines",
+      "files": {
+        "light": "dl-light.svg",
+        "dark": "dl-dark.svg",
+        "mono": "dl-mono.svg"
+      },
+      "website": "https://www.delta.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/delta.svg",
+      "brandPage": "https://news.delta.com/delta-air-lines-logos-brand-guidelines",
+      "colors": {
+        "light": "#003366",
+        "dark": "#335C85",
+        "brand": "#003366"
+      }
+    },
+    {
+      "iata": "UA",
+      "name": "United Airlines",
+      "files": {
+        "light": "ua-light.svg",
+        "dark": "ua-dark.svg",
+        "mono": "ua-mono.svg"
+      },
+      "website": "https://www.united.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/unitedairlines.svg",
+      "brandPage": "https://www.united.com",
+      "colors": {
+        "light": "#002244",
+        "dark": "#4D647C",
+        "brand": "#002244"
+      }
+    },
+    {
+      "iata": "WN",
+      "name": "Southwest Airlines",
+      "files": {
+        "light": "wn-light.svg",
+        "dark": "wn-dark.svg",
+        "mono": "wn-mono.svg"
+      },
+      "website": "https://www.southwest.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/southwestairlines.svg",
+      "brandPage": "https://www.southwest.com",
+      "colors": {
+        "light": "#304CB2",
+        "dark": "#455EBA",
+        "brand": "#304CB2"
+      }
+    },
+    {
+      "iata": "B6",
+      "name": "JetBlue",
+      "files": {
+        "light": "b6-light.svg",
+        "dark": "b6-dark.svg",
+        "mono": "b6-mono.svg"
+      },
+      "website": "https://www.jetblue.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/jetblue.svg",
+      "brandPage": "https://www.jetblue.com",
+      "colors": {
+        "light": "#001E59",
+        "dark": "#4D628B",
+        "brand": "#001E59"
+      }
+    },
+    {
+      "iata": "AS",
+      "name": "Alaska Airlines",
+      "files": {
+        "light": "as-light.svg",
+        "dark": "as-dark.svg",
+        "mono": "as-mono.svg"
+      },
+      "website": "https://www.alaskaair.com",
+      "kind": "fallback monogram",
+      "source": "Contrail (original)",
+      "license": "Project",
+      "sourceURL": null,
+      "brandPage": null,
+      "note": "No verified official SVG found. Official press page not verified; see website."
+    },
+    {
+      "iata": "AC",
+      "name": "Air Canada",
+      "files": {
+        "light": "ac-light.svg",
+        "dark": "ac-dark.svg",
+        "mono": "ac-mono.svg"
+      },
+      "website": "https://www.aircanada.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/aircanada.svg",
+      "brandPage": "https://www.aircanada.com",
+      "colors": {
+        "light": "#F01428",
+        "dark": "#F01428",
+        "brand": "#F01428"
+      }
+    },
+    {
+      "iata": "AM",
+      "name": "Aeroméxico",
+      "files": {
+        "light": "am-light.svg",
+        "dark": "am-dark.svg",
+        "mono": "am-mono.svg"
+      },
+      "website": "https://www.aeromexico.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/aeromexico.svg",
+      "brandPage": "https://www.aeromexico.com",
+      "colors": {
+        "light": "#0B2343",
+        "dark": "#54657B",
+        "brand": "#0B2343"
+      }
+    },
+    {
+      "iata": "LA",
+      "name": "LATAM Airlines",
+      "files": {
+        "light": "la-light.svg",
+        "dark": "la-dark.svg",
+        "mono": "la-mono.svg"
+      },
+      "website": "https://www.latamairlines.com",
+      "kind": "fallback monogram",
+      "source": "Contrail (original)",
+      "license": "Project",
+      "sourceURL": null,
+      "brandPage": null,
+      "note": "No verified official SVG found. Official press page not verified; see website."
+    },
+    {
+      "iata": "G3",
+      "name": "GOL",
+      "files": {
+        "light": "g3-light.svg",
+        "dark": "g3-dark.svg",
+        "mono": "g3-mono.svg"
+      },
+      "website": "https://www.voegol.com.br",
+      "kind": "full logo (wordmark)",
+      "source": "Wikimedia Commons",
+      "license": "Public domain (trademark of the airline)",
+      "sourceURL": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Gol_Linhas_A%C3%A9reas_Inteligentes_logo_%282015%2C_without_the_slogan%29.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "commonsPage": "https://commons.wikimedia.org/wiki/File:Gol_Linhas_A%C3%A9reas_Inteligentes_logo_(2015,_without_the_slogan).svg",
+      "brandPage": null,
+      "note": "Full logo with name; the app keeps showing the small runtime emblem for this airline."
+    },
+    {
+      "iata": "AD",
+      "name": "Azul",
+      "files": {
+        "light": "ad-light.svg",
+        "dark": "ad-dark.svg",
+        "mono": "ad-mono.svg"
+      },
+      "website": "https://www.voeazul.com.br",
+      "kind": "full logo (wordmark)",
+      "source": "Wikimedia Commons",
+      "license": "Public domain (trademark of the airline)",
+      "sourceURL": "https://upload.wikimedia.org/wikipedia/commons/5/52/Logo_da_Azul_Linhas_A%C3%A9reas_Brasileiras.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "commonsPage": "https://commons.wikimedia.org/wiki/File:Logo_da_Azul_Linhas_A%C3%A9reas_Brasileiras.svg",
+      "brandPage": null,
+      "note": "Full logo with name; the app keeps showing the small runtime emblem for this airline."
+    },
+    {
+      "iata": "AR",
+      "name": "Aerolíneas Argentinas",
+      "files": {
+        "light": "ar-light.svg",
+        "dark": "ar-dark.svg",
+        "mono": "ar-mono.svg"
+      },
+      "website": "https://www.aerolineas.com.ar",
+      "kind": "fallback monogram",
+      "source": "Contrail (original)",
+      "license": "Project",
+      "sourceURL": null,
+      "brandPage": null,
+      "note": "No verified official SVG found. Official press page not verified; see website."
+    },
+    {
+      "iata": "AV",
+      "name": "Avianca",
+      "files": {
+        "light": "av-light.svg",
+        "dark": "av-dark.svg",
+        "mono": "av-mono.svg"
+      },
+      "website": "https://www.avianca.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/avianca.svg",
+      "brandPage": "https://www.avianca.com",
+      "colors": {
+        "light": "#FF0000",
+        "dark": "#FF0000",
+        "brand": "#FF0000"
+      }
+    },
+    {
+      "iata": "CM",
+      "name": "Copa Airlines",
+      "files": {
+        "light": "cm-light.svg",
+        "dark": "cm-dark.svg",
+        "mono": "cm-mono.svg"
+      },
+      "website": "https://www.copaair.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/copaairlines.svg",
+      "brandPage": "https://www.copaair.com",
+      "colors": {
+        "light": "#0032A0",
+        "dark": "#335BB3",
+        "brand": "#0032A0"
+      }
+    },
+    {
+      "iata": "IB",
+      "name": "Iberia",
+      "files": {
+        "light": "ib-light.svg",
+        "dark": "ib-dark.svg",
+        "mono": "ib-mono.svg"
+      },
+      "website": "https://www.iberia.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/iberia.svg",
+      "brandPage": "https://iberia.com",
+      "colors": {
+        "light": "#D7192D",
+        "dark": "#D7192D",
+        "brand": "#D7192D"
+      }
+    },
+    {
+      "iata": "UX",
+      "name": "Air Europa",
+      "files": {
+        "light": "ux-light.svg",
+        "dark": "ux-dark.svg",
+        "mono": "ux-mono.svg"
+      },
+      "website": "https://www.aireuropa.com",
+      "kind": "full logo (wordmark)",
+      "source": "Wikimedia Commons",
+      "license": "Public domain (trademark of the airline)",
+      "sourceURL": "https://upload.wikimedia.org/wikipedia/commons/5/59/Air_Europa_Logo_%282015%29.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "commonsPage": "https://commons.wikimedia.org/wiki/File:Air_Europa_Logo_(2015).svg",
+      "brandPage": null,
+      "note": "Full logo with name; the app keeps showing the small runtime emblem for this airline."
+    },
+    {
+      "iata": "VY",
+      "name": "Vueling",
+      "files": {
+        "light": "vy-light.svg",
+        "dark": "vy-dark.svg",
+        "mono": "vy-mono.svg"
+      },
+      "website": "https://www.vueling.com",
+      "kind": "full logo (wordmark)",
+      "source": "Wikimedia Commons",
+      "license": "Public domain (trademark of the airline)",
+      "sourceURL": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Logo_Vueling.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "commonsPage": "https://commons.wikimedia.org/wiki/File:Logo_Vueling.svg",
+      "brandPage": null,
+      "note": "Full logo with name; the app keeps showing the small runtime emblem for this airline."
+    },
+    {
+      "iata": "TP",
+      "name": "TAP Air Portugal",
+      "files": {
+        "light": "tp-light.svg",
+        "dark": "tp-dark.svg",
+        "mono": "tp-mono.svg"
+      },
+      "website": "https://www.flytap.com",
+      "kind": "full logo (wordmark)",
+      "source": "Wikimedia Commons",
+      "license": "Public domain (trademark of the airline)",
+      "sourceURL": "https://upload.wikimedia.org/wikipedia/commons/4/4b/TAP_Air_Portugal_logo.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "commonsPage": "https://commons.wikimedia.org/wiki/File:TAP_Air_Portugal_logo.svg",
+      "brandPage": null,
+      "note": "Full logo with name; the app keeps showing the small runtime emblem for this airline."
+    },
+    {
+      "iata": "BA",
+      "name": "British Airways",
+      "files": {
+        "light": "ba-light.svg",
+        "dark": "ba-dark.svg",
+        "mono": "ba-mono.svg"
+      },
+      "website": "https://www.britishairways.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/britishairways.svg",
+      "brandPage": "https://www.britishairways.com",
+      "colors": {
+        "light": "#2E5C99",
+        "dark": "#2E5C99",
+        "brand": "#2E5C99"
+      }
+    },
+    {
+      "iata": "VS",
+      "name": "Virgin Atlantic",
+      "files": {
+        "light": "vs-light.svg",
+        "dark": "vs-dark.svg",
+        "mono": "vs-mono.svg"
+      },
+      "website": null,
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/virginatlantic.svg",
+      "brandPage": "https://www.virginatlantic.com",
+      "colors": {
+        "light": "#DA0530",
+        "dark": "#DA0530",
+        "brand": "#DA0530"
+      }
+    },
+    {
+      "iata": "U2",
+      "name": "easyJet",
+      "files": {
+        "light": "u2-light.svg",
+        "dark": "u2-dark.svg",
+        "mono": "u2-mono.svg"
+      },
+      "website": "https://www.easyjet.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/easyjet.svg",
+      "brandPage": "https://www.easyjet.com",
+      "colors": {
+        "light": "#E65C00",
+        "dark": "#FF6600",
+        "brand": "#FF6600"
+      }
+    },
+    {
+      "iata": "FR",
+      "name": "Ryanair",
+      "files": {
+        "light": "fr-light.svg",
+        "dark": "fr-dark.svg",
+        "mono": "fr-mono.svg"
+      },
+      "website": "https://www.ryanair.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/ryanair.svg",
+      "brandPage": "https://corporate.ryanair.com/media-centre/stock-images-gallery/#album-container-3",
+      "colors": {
+        "light": "#073590",
+        "dark": "#395DA6",
+        "brand": "#073590"
+      }
+    },
+    {
+      "iata": "EI",
+      "name": "Aer Lingus",
+      "files": {
+        "light": "ei-light.svg",
+        "dark": "ei-dark.svg",
+        "mono": "ei-mono.svg"
+      },
+      "website": null,
+      "kind": "fallback monogram",
+      "source": "Contrail (original)",
+      "license": "Project",
+      "sourceURL": null,
+      "brandPage": null,
+      "note": "No verified official SVG found. Official press page not verified; see website."
+    },
+    {
+      "iata": "AF",
+      "name": "Air France",
+      "files": {
+        "light": "af-light.svg",
+        "dark": "af-dark.svg",
+        "mono": "af-mono.svg"
+      },
+      "website": "https://www.airfrance.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/airfrance.svg",
+      "brandPage": "https://www.airfrance.fr",
+      "colors": {
+        "light": "#002157",
+        "dark": "#4D6489",
+        "brand": "#002157"
+      }
+    },
+    {
+      "iata": "KL",
+      "name": "KLM",
+      "files": {
+        "light": "kl-light.svg",
+        "dark": "kl-dark.svg",
+        "mono": "kl-mono.svg"
+      },
+      "website": "https://www.klm.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/klm.svg",
+      "brandPage": "https://www.klm.com",
+      "colors": {
+        "light": "#0091C8",
+        "dark": "#00A1DE",
+        "brand": "#00A1DE"
+      }
+    },
+    {
+      "iata": "LH",
+      "name": "Lufthansa",
+      "files": {
+        "light": "lh-light.svg",
+        "dark": "lh-dark.svg",
+        "mono": "lh-mono.svg"
+      },
+      "website": "https://www.lufthansa.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/lufthansa.svg",
+      "brandPage": "https://www.lufthansa.com",
+      "colors": {
+        "light": "#05164D",
+        "dark": "#505C82",
+        "brand": "#05164D"
+      }
+    },
+    {
+      "iata": "LX",
+      "name": "SWISS",
+      "files": {
+        "light": "lx-light.svg",
+        "dark": "lx-dark.svg",
+        "mono": "lx-mono.svg"
+      },
+      "website": "https://www.swiss.com",
+      "kind": "full logo (wordmark)",
+      "source": "Wikimedia Commons",
+      "license": "Public domain (trademark of the airline)",
+      "sourceURL": "https://upload.wikimedia.org/wikipedia/commons/f/f8/Swiss_International_Air_Lines_Logo_2011.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "commonsPage": "https://commons.wikimedia.org/wiki/File:Swiss_International_Air_Lines_Logo_2011.svg",
+      "brandPage": null,
+      "note": "Full logo with name; the app keeps showing the small runtime emblem for this airline."
+    },
+    {
+      "iata": "OS",
+      "name": "Austrian Airlines",
+      "files": {
+        "light": "os-light.svg",
+        "dark": "os-dark.svg",
+        "mono": "os-mono.svg"
+      },
+      "website": "https://www.austrian.com",
+      "kind": "fallback monogram",
+      "source": "Contrail (original)",
+      "license": "Project",
+      "sourceURL": null,
+      "brandPage": null,
+      "note": "No verified official SVG found. Official press page not verified; see website."
+    },
+    {
+      "iata": "SK",
+      "name": "SAS",
+      "files": {
+        "light": "sk-light.svg",
+        "dark": "sk-dark.svg",
+        "mono": "sk-mono.svg"
+      },
+      "website": "https://www.flysas.com",
+      "kind": "fallback monogram",
+      "source": "Contrail (original)",
+      "license": "Project",
+      "sourceURL": null,
+      "brandPage": null,
+      "note": "No verified official SVG found. Official press page not verified; see website."
+    },
+    {
+      "iata": "AY",
+      "name": "Finnair",
+      "files": {
+        "light": "ay-light.svg",
+        "dark": "ay-dark.svg",
+        "mono": "ay-mono.svg"
+      },
+      "website": "https://www.finnair.com",
+      "kind": "fallback monogram",
+      "source": "Contrail (original)",
+      "license": "Project",
+      "sourceURL": null,
+      "brandPage": null,
+      "note": "No verified official SVG found. Official press page not verified; see website."
+    },
+    {
+      "iata": "AZ",
+      "name": "ITA Airways",
+      "files": {
+        "light": "az-light.svg",
+        "dark": "az-dark.svg",
+        "mono": "az-mono.svg"
+      },
+      "website": "https://www.ita-airways.com",
+      "kind": "fallback monogram",
+      "source": "Contrail (original)",
+      "license": "Project",
+      "sourceURL": null,
+      "brandPage": null,
+      "note": "No verified official SVG found. Official press page not verified; see website."
+    },
+    {
+      "iata": "A3",
+      "name": "Aegean Airlines",
+      "files": {
+        "light": "a3-light.svg",
+        "dark": "a3-dark.svg",
+        "mono": "a3-mono.svg"
+      },
+      "website": "https://www.aegeanair.com",
+      "kind": "fallback monogram",
+      "source": "Contrail (original)",
+      "license": "Project",
+      "sourceURL": null,
+      "brandPage": null,
+      "note": "No verified official SVG found. Official press page not verified; see website."
+    },
+    {
+      "iata": "TK",
+      "name": "Turkish Airlines",
+      "files": {
+        "light": "tk-light.svg",
+        "dark": "tk-dark.svg",
+        "mono": "tk-mono.svg"
+      },
+      "website": "https://www.turkishairlines.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/turkishairlines.svg",
+      "brandPage": "https://www.turkishairlines.com/en-int/press-room/logo-archive/index.html",
+      "colors": {
+        "light": "#C70A0C",
+        "dark": "#C70A0C",
+        "brand": "#C70A0C"
+      }
+    },
+    {
+      "iata": "EK",
+      "name": "Emirates",
+      "files": {
+        "light": "ek-light.svg",
+        "dark": "ek-dark.svg",
+        "mono": "ek-mono.svg"
+      },
+      "website": "https://www.emirates.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/emirates.svg",
+      "brandPage": "https://www.emirates.com/ie/english/",
+      "colors": {
+        "light": "#D71921",
+        "dark": "#D71921",
+        "brand": "#D71921"
+      }
+    },
+    {
+      "iata": "EY",
+      "name": "Etihad Airways",
+      "files": {
+        "light": "ey-light.svg",
+        "dark": "ey-dark.svg",
+        "mono": "ey-mono.svg"
+      },
+      "website": "https://www.etihad.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/etihadairways.svg",
+      "brandPage": "https://www.etihad.com/en-ie/manage/duty-free",
+      "colors": {
+        "light": "#BD8B13",
+        "dark": "#BD8B13",
+        "brand": "#BD8B13"
+      }
+    },
+    {
+      "iata": "QR",
+      "name": "Qatar Airways",
+      "files": {
+        "light": "qr-light.svg",
+        "dark": "qr-dark.svg",
+        "mono": "qr-mono.svg"
+      },
+      "website": "https://www.qatarairways.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/qatarairways.svg",
+      "brandPage": "https://www.qatarairways.com/press-releases/en-WW/media_kits",
+      "colors": {
+        "light": "#5C0D34",
+        "dark": "#8D5671",
+        "brand": "#5C0D34"
+      }
+    },
+    {
+      "iata": "ET",
+      "name": "Ethiopian Airlines",
+      "files": {
+        "light": "et-light.svg",
+        "dark": "et-dark.svg",
+        "mono": "et-mono.svg"
+      },
+      "website": null,
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/ethiopianairlines.svg",
+      "brandPage": "https://corporate.ethiopianairlines.com/media/Ethiopian-Factsheet",
+      "colors": {
+        "light": "#648B1A",
+        "dark": "#648B1A",
+        "brand": "#648B1A"
+      }
+    },
+    {
+      "iata": "SQ",
+      "name": "Singapore Airlines",
+      "files": {
+        "light": "sq-light.svg",
+        "dark": "sq-dark.svg",
+        "mono": "sq-mono.svg"
+      },
+      "website": "https://www.singaporeair.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/singaporeairlines.svg",
+      "brandPage": "https://www.singaporeair.com",
+      "colors": {
+        "light": "#C77F16",
+        "dark": "#F99F1C",
+        "brand": "#F99F1C"
+      }
+    },
+    {
+      "iata": "CX",
+      "name": "Cathay Pacific",
+      "files": {
+        "light": "cx-light.svg",
+        "dark": "cx-dark.svg",
+        "mono": "cx-mono.svg"
+      },
+      "website": "https://www.cathaypacific.com",
+      "kind": "fallback monogram",
+      "source": "Contrail (original)",
+      "license": "Project",
+      "sourceURL": null,
+      "brandPage": null,
+      "note": "No verified official SVG found. Official press page not verified; see website."
+    },
+    {
+      "iata": "NH",
+      "name": "ANA",
+      "files": {
+        "light": "nh-light.svg",
+        "dark": "nh-dark.svg",
+        "mono": "nh-mono.svg"
+      },
+      "website": "https://www.ana.co.jp",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/ana.svg",
+      "brandPage": "https://www.ana.co.jp/en/eur/the-ana-experience/brand",
+      "colors": {
+        "light": "#13448F",
+        "dark": "#4269A5",
+        "brand": "#13448F"
+      }
+    },
+    {
+      "iata": "JL",
+      "name": "Japan Airlines",
+      "files": {
+        "light": "jl-light.svg",
+        "dark": "jl-dark.svg",
+        "mono": "jl-mono.svg"
+      },
+      "website": "https://www.jal.co.jp",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/japanairlines.svg",
+      "brandPage": "https://www.jal.co.jp",
+      "colors": {
+        "light": "#C00000",
+        "dark": "#C00000",
+        "brand": "#C00000"
+      }
+    },
+    {
+      "iata": "KE",
+      "name": "Korean Air",
+      "files": {
+        "light": "ke-light.svg",
+        "dark": "ke-dark.svg",
+        "mono": "ke-mono.svg"
+      },
+      "website": null,
+      "kind": "fallback monogram",
+      "source": "Contrail (original)",
+      "license": "Project",
+      "sourceURL": null,
+      "brandPage": null,
+      "note": "No verified official SVG found. Official press page not verified; see website."
+    },
+    {
+      "iata": "AT",
+      "name": "Royal Air Maroc",
+      "files": {
+        "light": "at-light.svg",
+        "dark": "at-dark.svg",
+        "mono": "at-mono.svg"
+      },
+      "website": "https://www.royalairmaroc.com",
+      "kind": "fallback monogram",
+      "source": "Contrail (original)",
+      "license": "Project",
+      "sourceURL": null,
+      "brandPage": null,
+      "note": "No verified official SVG found. Official press page not verified; see website."
+    },
+    {
+      "iata": "QF",
+      "name": "Qantas",
+      "files": {
+        "light": "qf-light.svg",
+        "dark": "qf-dark.svg",
+        "mono": "qf-mono.svg"
+      },
+      "website": "https://www.qantas.com",
+      "kind": "emblem",
+      "source": "Simple Icons",
+      "license": "CC0-1.0 (trademark of the airline)",
+      "sourceURL": "https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/qantas.svg",
+      "brandPage": "https://www.qantas.com",
+      "colors": {
+        "light": "#E40000",
+        "dark": "#E40000",
+        "brand": "#E40000"
+      }
+    },
+    {
+      "iata": "NZ",
+      "name": "Air New Zealand",
+      "files": {
+        "light": "nz-light.svg",
+        "dark": "nz-dark.svg",
+        "mono": "nz-mono.svg"
+      },
+      "website": "https://www.airnewzealand.com",
+      "kind": "fallback monogram",
+      "source": "Contrail (original)",
+      "license": "Project",
+      "sourceURL": null,
+      "brandPage": null,
+      "note": "No verified official SVG found. Official press page not verified; see website."
+    }
+  ]
+}
