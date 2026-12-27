@@ -69,6 +69,7 @@ enum Directory {
         .init(iata: "NH", icao: "ANA", name: "ANA", countryCode: "JP"),
         .init(iata: "JL", icao: "JAL", name: "Japan Airlines", countryCode: "JP"),
         .init(iata: "KE", icao: "KAL", name: "Korean Air", countryCode: "KR"),
+        .init(iata: "AT", icao: "RAM", name: "Royal Air Maroc", countryCode: "MA"),
         .init(iata: "QF", icao: "QFA", name: "Qantas", countryCode: "AU", otherIATA: ["QQ"], otherICAO: ["UTY"]),
         .init(iata: "NZ", icao: "ANZ", name: "Air New Zealand", countryCode: "NZ", otherIATA: [], otherICAO: ["RLK", "NZM"]),
     ]
@@ -89,6 +90,38 @@ enum Directory {
         a("LIM", "SPJC", "Jorge Chávez Intl", "Lima", "PE", -12.0219, -77.1143, "America/Lima"),
         a("PTY", "MPTO", "Tocumen Intl", "Panama City", "PA", 9.0714, -79.3835, "America/Panama"),
         a("CUN", "MMUN", "Cancún Intl", "Cancún", "MX", 21.0365, -86.8771, "America/Cancun"),
+        a("SDU", "SBRJ", "Santos Dumont", "Rio de Janeiro", "BR", -22.9105, -43.1631, "America/Sao_Paulo"),
+        a("CNF", "SBCF", "Belo Horizonte/Confins Intl", "Belo Horizonte", "BR", -19.6244, -43.9719, "America/Sao_Paulo"),
+        a("POA", "SBPA", "Salgado Filho Intl", "Porto Alegre", "BR", -29.9944, -51.1714, "America/Sao_Paulo"),
+        a("REC", "SBRF", "Guararapes Intl", "Recife", "BR", -8.1265, -34.9236, "America/Recife"),
+        a("SSA", "SBSV", "Salvador Intl", "Salvador", "BR", -12.9086, -38.3225, "America/Bahia"),
+        a("FOR", "SBFZ", "Pinto Martins Intl", "Fortaleza", "BR", -3.7763, -38.5326, "America/Fortaleza"),
+        a("FLN", "SBFL", "Hercílio Luz Intl", "Florianópolis", "BR", -27.6703, -48.5525, "America/Sao_Paulo"),
+        a("CWB", "SBCT", "Afonso Pena Intl", "Curitiba", "BR", -25.5285, -49.1758, "America/Sao_Paulo"),
+        a("VCP", "SBKP", "Viracopos Intl", "Campinas", "BR", -23.0074, -47.1345, "America/Sao_Paulo"),
+        a("EWR", "KEWR", "Newark Liberty Intl", "Newark", "US", 40.6895, -74.1745, "America/New_York"),
+        a("ORY", "LFPO", "Paris Orly", "Paris", "FR", 48.7262, 2.3652, "Europe/Paris"),
+        a("LGW", "EGKK", "London Gatwick", "London", "GB", 51.1537, -0.1821, "Europe/London"),
+        a("BER", "EDDB", "Berlin Brandenburg", "Berlin", "DE", 52.3667, 13.5033, "Europe/Berlin"),
+        a("VIE", "LOWW", "Vienna Intl", "Vienna", "AT", 48.1103, 16.5697, "Europe/Vienna"),
+        a("BRU", "EBBR", "Brussels", "Brussels", "BE", 50.9014, 4.4844, "Europe/Brussels"),
+        a("CPH", "EKCH", "Copenhagen", "Copenhagen", "DK", 55.6180, 12.6508, "Europe/Copenhagen"),
+        a("DUB", "EIDW", "Dublin", "Dublin", "IE", 53.4264, -6.2499, "Europe/Dublin"),
+        a("PMI", "LEPA", "Palma de Mallorca", "Palma", "ES", 39.5517, 2.7388, "Europe/Madrid"),
+        a("AGP", "LEMG", "Málaga–Costa del Sol", "Málaga", "ES", 36.6749, -4.4991, "Europe/Madrid"),
+        a("FAO", "LPFR", "Faro", "Faro", "PT", 37.0144, -7.9659, "Europe/Lisbon"),
+        a("MXP", "LIMC", "Milan Malpensa", "Milan", "IT", 45.6306, 8.7281, "Europe/Rome"),
+        a("ATH", "LGAV", "Athens Intl Eleftherios Venizelos", "Athens", "GR", 37.9364, 23.9445, "Europe/Athens"),
+        a("JTR", "LGSR", "Santorini (Thira) Intl", "Santorini", "GR", 36.3992, 25.4793, "Europe/Athens"),
+        a("JMK", "LGMK", "Mykonos Island National", "Mykonos", "GR", 37.4351, 25.3481, "Europe/Athens"),
+        a("HER", "LGIR", "Heraklion Intl", "Heraklion", "GR", 35.3397, 25.1803, "Europe/Athens"),
+        a("CMN", "GMMN", "Mohammed V Intl", "Casablanca", "MA", 33.3675, -7.5899, "Africa/Casablanca"),
+        a("RAK", "GMMX", "Marrakesh Menara", "Marrakesh", "MA", 31.6069, -8.0363, "Africa/Casablanca"),
+        a("ICN", "RKSI", "Incheon Intl", "Seoul", "KR", 37.4602, 126.4407, "Asia/Seoul"),
+        a("HKG", "VHHH", "Hong Kong Intl", "Hong Kong", "HK", 22.3080, 113.9185, "Asia/Hong_Kong"),
+        a("BKK", "VTBS", "Suvarnabhumi", "Bangkok", "TH", 13.6900, 100.7501, "Asia/Bangkok"),
+        a("JNB", "FAOR", "O. R. Tambo Intl", "Johannesburg", "ZA", -26.1337, 28.2420, "Africa/Johannesburg"),
+        a("YVR", "CYVR", "Vancouver Intl", "Vancouver", "CA", 49.1967, -123.1815, "America/Vancouver"),
     ]
 
     private static func a(_ iata: String, _ icao: String, _ name: String, _ city: String, _ cc: String,
@@ -138,10 +171,13 @@ enum Directory {
             return nil
         }
 
-        results.airlines = airlines
-            .compactMap { a in rank(code: a.allIATA.contains(upper) || a.allICAO.contains(upper), name: a.name).map { (a, $0) } }
-            .sorted { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0.name < $1.0.name }
-            .map(\.0)
+        var rankedAirlines: [(entry: AirlineEntry, rank: Int)] = []
+        for entry in airlines {
+            let isCode = entry.allIATA.contains(upper) || entry.allICAO.contains(upper)
+            if let r = rank(code: isCode, name: entry.name) { rankedAirlines.append((entry, r)) }
+        }
+        rankedAirlines.sort { $0.rank != $1.rank ? $0.rank < $1.rank : $0.entry.name < $1.entry.name }
+        results.airlines = rankedAirlines.map(\.entry)
         // A flight number like "IB3166" should surface Iberia too.
         if let number = results.flightNumber, results.airlines.isEmpty,
            let prefix = FlightNumber.display(number).split(separator: " ").first,

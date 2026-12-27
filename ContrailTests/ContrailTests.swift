@@ -233,3 +233,58 @@ final class AirlineBrandTests: XCTestCase {
         XCTAssertEqual(px[(5 * w + 5) * 4 + 3], 255, "emblem should stay opaque")
     }
 }
+
+final class FlightCSVTests: XCTestCase {
+    let sample = """
+    Date,Flight number,From,To,Dep time,Arr time,Duration,Airline,Aircraft,Registration,Seat number,Seat type,Flight class,Flight reason,Note,Dep_id,Arr_id,Airline_id,Aircraft_id
+    2025-12-12,TK16,Buenos Aires (EZE),São Paulo (GRU),23:55:00,02:30:00,02:35:00,Turkish Airlines (TK),,,,0,1,0,PNR: ABC123 | e-ticket: 0000000000001,,,,
+    2026-02-10,IB3307,Madrid (MAD),Athens (ATH),,,,Iberia (IB),,,,0,1,0,PNR: XYZ99,,,,
+    2026-07-23,IB840,Athens (ATH),Madrid (MAD),,,,Iberia (IB),,,,0,1,0,PNR: XYZ99 (data do check-in),,,,
+    2026-04-09,FR5518,Athens (ATH),Santorini (JTR),06:15:00,07:05:00,00:50:00,Ryanair (FR),,,14C,1,1,0,PNR: QWE456,,,,
+    bad,row
+    """
+
+    func testParsesRows() throws {
+        let r = try FlightCSV.parse(sample, now: Date(timeIntervalSince1970: 1_780_000_000))
+        XCTAssertEqual(r.entries.count, 4)
+        XCTAssertEqual(r.skippedLines, [6])
+
+        let tk = r.entries[0]
+        XCTAssertEqual(tk.snapshot.departure.airport.code, "EZE")
+        XCTAssertEqual(tk.snapshot.arrival.airport.code, "GRU")
+        XCTAssertEqual(tk.confirmationCode, "ABC123")
+        XCTAssertEqual(tk.notes, "e-ticket: 0000000000001")
+        XCTAssertEqual(tk.cabin, "Economy")
+        let dur = tk.snapshot.arrival.scheduled!.timeIntervalSince(tk.snapshot.departure.scheduled!)
+        XCTAssertEqual(dur, 2 * 3600 + 35 * 60)
+
+        let ib = r.entries[1]
+        XCTAssertNil(ib.snapshot.departure.scheduled)
+        XCTAssertNotNil(ib.snapshot.serviceDate)
+        XCTAssertEqual(ib.snapshot.airline.iata, "IB")
+
+        XCTAssertEqual(r.entries[2].confirmationCode, "XYZ99")
+        XCTAssertEqual(r.entries[2].notes, "(data do check-in)")
+        XCTAssertEqual(r.entries[3].seat, "14C")
+        // Flights on the same number on different days get different keys.
+        XCTAssertNotEqual(r.entries[1].snapshot.id, r.entries[2].snapshot.id)
+    }
+
+    func testExportRoundTrips() throws {
+        let r = try FlightCSV.parse(sample)
+        let flights = r.entries.map { e -> TrackedFlight in
+            let f = TrackedFlight(snapshot: e.snapshot)
+            f.seat = e.seat; f.cabin = e.cabin; f.confirmationCode = e.confirmationCode; f.notes = e.notes
+            return f
+        }
+        let again = try FlightCSV.parse(FlightCSV.export(flights))
+        XCTAssertEqual(again.entries.count, 4)
+        XCTAssertEqual(Set(again.entries.map(\.snapshot.id)), Set(r.entries.map(\.snapshot.id)))
+        XCTAssertEqual(again.entries.first { $0.seat == "14C" }?.confirmationCode, "QWE456")
+    }
+
+    func testQuotedFields() {
+        let rows = FlightCSV.parseRows("a,\"b, c\",\"d \"\"e\"\"\"\n1,2,3")
+        XCTAssertEqual(rows, [["a", "b, c", "d \"e\""], ["1", "2", "3"]])
+    }
+}

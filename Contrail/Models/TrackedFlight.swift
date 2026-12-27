@@ -26,11 +26,13 @@ final class TrackedFlight {
     var cabin: String = ""
     var confirmationCode: String = ""
     var notes: String = ""
+    /// Came from a CSV import rather than a live search.
+    var isImported: Bool = false
 
     init(snapshot: FlightSnapshot) {
         key = snapshot.id
         flightNumber = FlightNumber.normalize(snapshot.number)
-        let departure = snapshot.departure.scheduled ?? snapshot.departure.best ?? .now
+        let departure = snapshot.departure.scheduled ?? snapshot.departure.best ?? snapshot.serviceDate ?? .now
         departureDate = departure
         arrivalDate = snapshot.arrival.best ?? snapshot.arrival.scheduled ?? departure
         snapshotData = (try? JSONEncoder.contrail.encode(snapshot)) ?? Data()
@@ -51,7 +53,7 @@ final class TrackedFlight {
             cachedSnapshot = newValue
             snapshotData = (try? JSONEncoder.contrail.encode(newValue)) ?? snapshotData
             // Keep the sort column on the *scheduled* day so the identity stays stable.
-            departureDate = newValue.departure.scheduled ?? newValue.departure.best ?? departureDate
+            departureDate = newValue.departure.scheduled ?? newValue.departure.best ?? newValue.serviceDate ?? departureDate
             arrivalDate = newValue.arrival.best ?? newValue.arrival.scheduled ?? arrivalDate
         }
     }

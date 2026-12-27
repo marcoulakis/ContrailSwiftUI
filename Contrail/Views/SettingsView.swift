@@ -96,6 +96,8 @@ struct SettingsView: View {
                     }
                 }
 
+                DataSettingsSection()
+
                 Section {
                     Button("Add Sample Flight History") { confirmingSample = true }
                 } header: {

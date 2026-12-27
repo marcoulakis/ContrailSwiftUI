@@ -35,6 +35,8 @@ enum FlightRefresher {
     /// Fetches the latest data for `flight` and writes it back. Returns true on success.
     @discardableResult
     static func refresh(_ flight: TrackedFlight, using provider: FlightDataProvider) async -> Bool {
+        // The simulator invents routes; never let it overwrite a real imported flight.
+        if flight.isImported && provider is SimulatedFlightProvider { return false }
         let current = flight.snapshot
         let localDay = localDepartureDay(of: current, fallback: flight.departureDate)
         do {
@@ -66,9 +68,10 @@ enum FlightRefresher {
 
     /// The same leg among a provider's results: same departure airport, nearest schedule.
     nonisolated static func bestMatch(for current: FlightSnapshot, in results: [FlightSnapshot]) -> FlightSnapshot? {
-        let sameOrigin = results.filter { $0.departure.airport.code == current.departure.airport.code }
-        let pool = sameOrigin.isEmpty ? results : sameOrigin
-        guard let target = current.departure.scheduled else { return pool.first }
+        let origin = current.departure.airport.code
+        // When we know where the flight leaves from, only accept that leg.
+        let pool = origin.isEmpty || origin == "—" ? results : results.filter { $0.departure.airport.code == origin }
+        guard let target = current.departure.scheduled ?? current.serviceDate else { return pool.first }
         return pool.min { a, b in
             abs((a.departure.scheduled ?? .distantFuture).timeIntervalSince(target)) <
             abs((b.departure.scheduled ?? .distantFuture).timeIntervalSince(target))

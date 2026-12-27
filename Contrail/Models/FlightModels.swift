@@ -145,10 +145,14 @@ struct FlightSnapshot: Codable, Hashable, Identifiable {
     var isCodeshare: Bool = false
     var lastUpdated: Date?
     var fetchedAt: Date = .now
+    /// Calendar day of the flight when no times are known (e.g. imported without times).
+    var serviceDate: Date?
 
     /// Stable identity: normalized number + departure airport + scheduled day (UTC).
     var id: String {
-        let day = departure.scheduled.map { Self.keyFormatter.string(from: $0) } ?? "nodate"
+        let day = departure.scheduled.map { Self.keyFormatter.string(from: $0) }
+            ?? serviceDate.map { String(Self.keyFormatter.string(from: $0).prefix(10)) + "T--" }
+            ?? "nodate"
         return "\(FlightNumber.normalize(number))|\(departure.airport.code)|\(day)"
     }
 
