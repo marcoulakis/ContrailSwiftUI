@@ -18,7 +18,7 @@ This started as a fork of [chrisfree/flightySwiftUI](https://github.com/chrisfre
 
 Contrail follows Apple's Human Interface Guidelines: a native `TabView` (My Flights, Logbook and a Search tab), grouped lists, system colors and Dynamic Type. On iOS 26 and later the tab bar uses Liquid Glass, Search becomes the separate round button, the bar shrinks as you scroll, and the flight in progress appears as an accessory above the tab bar.
 
-Search takes airline names or codes (with logos), airports (with country flags) and flight numbers. Airline logos load from `pics.avs.io` (see `AirlineLogo.url(for:)`), and the airline code is shown instead when a logo can't be fetched.
+Search takes airline names or codes (with logos), airports (with country flags) and flight numbers. Airline emblems load from `gstatic.com` (see `AirlineLogo.url(for:)`), and the airline code is shown instead when a logo can't be fetched.
 
 ## Flight data
 

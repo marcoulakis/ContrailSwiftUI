@@ -83,27 +83,25 @@ struct AirlineMark: View {
     }
 }
 
-/// The airline's logo, loaded from a public airline-logo CDN, with the code
-/// mark as placeholder and offline fallback.
+/// The airline's emblem (symbol only, transparent background), loaded at runtime,
+/// with the code mark as placeholder and offline fallback.
 struct AirlineLogo: View {
     let code: String
     var size: CGFloat = 40
 
-    /// Single place to change the logo source.
-    static func url(for code: String, pixels: Int = 120) -> URL? {
-        URL(string: "https://pics.avs.io/\(pixels)/\(pixels)/\(code.uppercased()).png")
+    /// Single place to change the logo source. Square, emblem-only PNGs.
+    static func url(for code: String) -> URL? {
+        URL(string: "https://www.gstatic.com/flights/airline_logos/70px/\(code.uppercased()).png")
     }
 
     var body: some View {
-        AsyncImage(url: Self.url(for: code)) { phase in
+        AsyncImage(url: Self.url(for: code), transaction: Transaction(animation: .easeOut(duration: 0.2))) { phase in
             if let image = phase.image {
                 image
                     .resizable()
+                    .interpolation(.high)
                     .scaledToFit()
-                    .padding(size * 0.12)
                     .frame(width: size, height: size)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous).stroke(Color(.separator), lineWidth: 0.5))
             } else {
                 AirlineMark(code: code, size: size)
             }
