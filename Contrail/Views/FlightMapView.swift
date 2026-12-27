@@ -11,7 +11,7 @@ struct FlightMapView: View {
     let focused: TrackedFlight?
 
     @State private var camera: MapCameraPosition = .automatic
-    @State private var mapStyle: MapStyleChoice = .standard
+    @State private var mapStyle: MapStyleChoice = .flat
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 15)) { context in
@@ -52,7 +52,9 @@ struct FlightMapView: View {
                 Image(systemName: mapStyle.icon)
                     .font(.system(size: 16, weight: .semibold))
                     .frame(width: 44, height: 44)
-                    .background(.thickMaterial, in: Circle())
+                    .foregroundStyle(CT.Palette.textPrimary)
+                .background(CT.Palette.surface, in: Circle())
+                .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
             }
             .buttonStyle(.plain)
             .padding(.trailing, 16)
@@ -111,14 +113,20 @@ private enum MapStyleChoice {
 struct AirportPin: View {
     let airport: AirportInfo
     var body: some View {
-        Text(airport.code)
-            .font(.system(size: 11, weight: .heavy, design: .rounded))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .background(Theme.route, in: Capsule())
-            .overlay(Capsule().stroke(.white, lineWidth: 1.5))
-            .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+        VStack(spacing: 3) {
+            Text(airport.code)
+                .font(.system(size: 11, weight: .heavy, design: .rounded))
+                .foregroundStyle(CT.Palette.textPrimary)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(CT.Palette.surface, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
+            Circle()
+                .fill(CT.Palette.brand)
+                .frame(width: 9, height: 9)
+                .overlay(Circle().stroke(.white, lineWidth: 2))
+        }
+        .offset(y: -10)
     }
 }
 
@@ -131,9 +139,9 @@ struct PlaneMarker: View {
             .foregroundStyle(.white)
             // SF "airplane" points east; rotate so 0° = north.
             .rotationEffect(.degrees(heading - 90))
-            .padding(7)
-            .background(color, in: Circle())
-            .overlay(Circle().stroke(.white, lineWidth: 2))
+            .padding(8)
+            .background(color, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(.white, lineWidth: 2))
             .shadow(color: .black.opacity(0.3), radius: 3, y: 1)
     }
 }

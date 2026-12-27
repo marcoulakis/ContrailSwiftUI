@@ -55,5 +55,5 @@ final class AppState {
     var detent: PresentationDetent = .medium
     var showingAddFlight = false
     var showingSettings = false
-    var showingPassport = false
+    var showingLogbook = false
 }

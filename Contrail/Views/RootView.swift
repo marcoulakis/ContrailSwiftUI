@@ -24,7 +24,8 @@ struct RootView: View {
                 FlightSheet()
                     .presentationDetents([AppState.collapsedDetent, .medium, .large], selection: $appState.detent)
                     .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-                    .presentationCornerRadius(22)
+                    .presentationCornerRadius(CT.Radius.sheet)
+                    .presentationBackground(CT.Palette.background)
                     .interactiveDismissDisabled()
             }
             #if DEBUG
@@ -76,7 +77,7 @@ struct FlightSheet: View {
         }
         .sheet(isPresented: $appState.showingAddFlight) { AddFlightView() }
         .sheet(isPresented: $appState.showingSettings) { SettingsView() }
-        .sheet(isPresented: $appState.showingPassport) { PassportView() }
+        .sheet(isPresented: $appState.showingLogbook) { LogbookView() }
     }
 
     /// Keeps the navigation path and the map focus in sync.

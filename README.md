@@ -1,6 +1,6 @@
 # Contrail
 
-A SwiftUI flight tracker for iOS 17+. Add a flight by its number and follow it on a live map: gates, delays, takeoff and landing times, the aircraft, and where it is right now. Completed flights add up to lifetime stats in **Passport**.
+A SwiftUI flight tracker for iOS 17+. Add a flight by its number and follow it on a live map: gates, delays, takeoff and landing times, the aircraft, and where it is right now. Completed flights add up to lifetime stats in **Logbook**.
 
 This started as a fork of [chrisfree/flightySwiftUI](https://github.com/chrisfree/flightySwiftUI), a UI playground. Contrail is a working app with its own name and design.
 
@@ -10,9 +10,13 @@ This started as a fork of [chrisfree/flightySwiftUI](https://github.com/chrisfre
 - **Add a flight**: search by flight number and local departure date, then pick the leg
 - **Flight detail**: status banner, scheduled vs. revised times with the delay, terminal/gate/baggage belt, times in airport-local zones, in-flight progress (altitude, speed, heading), aircraft type and registration
 - **Seat & booking**: seat, cabin, confirmation code, notes
-- **Passport**: distance, hours aloft, airports, countries, airlines, on-time rate, average delay, records, top routes and aircraft, filtered by year
+- **Logbook**: distance, hours aloft, airports, countries, airlines, on-time rate, average delay, records, top routes and aircraft, filtered by year
 - **Auto-refresh**: spends the API quota carefully (every 10 min around the flight, hourly within 24 h, otherwise twice a day)
 - Sharing, pull to refresh, swipe to delete, miles/km setting
+
+## Design system
+
+Every color, type style, spacing step and radius lives in `Contrail/DesignSystem/Tokens.swift` (light and dark). Screens are built from the components in `Components.swift`. To see every token and component in one place, open **Settings → Design system** in the app.
 
 ## Flight data
 
@@ -39,7 +43,8 @@ Contrail/
   App/         entry point, shared UI state
   Models/      FlightSnapshot (provider-neutral), TrackedFlight (SwiftData), FlightStats
   Services/    providers (AeroDataBox, simulator), refresh policy, Keychain
-  Views/       map, list, add, detail, passport, settings
+  DesignSystem/ tokens (color, type, spacing, radius), components, catalog
+  Views/       map, list, add, detail, logbook, settings
   Utilities/   geo math, formatting/theme, preview data
 ContrailTests/ decoding, geo, stats, matching
 ```

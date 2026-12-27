@@ -9,6 +9,7 @@ import SwiftData
 struct FlightDetailView: View {
     @Bindable var flight: TrackedFlight
     @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
     @Environment(AppState.self) private var appState
     @AppStorage(SettingsKeys.units) private var units: DistanceUnit = .miles
 
@@ -20,49 +21,34 @@ struct FlightDetailView: View {
         let s = flight.snapshot
         TimelineView(.periodic(from: .now, by: 20)) { ctx in
             ScrollView {
-                VStack(spacing: 14) {
-                    header(s)
-                    StatusBanner(snapshot: s, now: ctx.date)
-                    RouteTimeline(snapshot: s, now: ctx.date, units: units)
-                        .card()
+                VStack(spacing: CT.Space.m) {
+                    topBar(s)
+                    hero(s)
+                    statusBar(s, now: ctx.date)
+                    JourneyCard(snapshot: s, now: ctx.date, units: units)
                     if s.status.isAirborne || s.position != nil {
-                        InFlightCard(snapshot: s, now: ctx.date, units: units).card()
+                        InFlightCard(snapshot: s, now: ctx.date, units: units)
                     }
-                    TimesCard(snapshot: s).card()
-                    AircraftCard(snapshot: s).card()
-                    bookingCard
+                    TicketCard(flight: flight) { editingBooking = true }
+                    TimesCard(snapshot: s)
+                    AircraftCard(snapshot: s)
                     footer(now: ctx.date)
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 30)
+                .padding(.horizontal, CT.Space.l)
+                .padding(.bottom, CT.Space.xxl)
             }
         }
-        .background(Color(.systemGroupedBackground))
-        .navigationTitle(FlightNumber.display(s.number))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                ShareLink(item: shareText(s)) { Image(systemName: "square.and.arrow.up") }
-                Menu {
-                    Button { Task { await refresh() } } label: { Label("Refresh now", systemImage: "arrow.clockwise") }
-                    Button { editingBooking = true } label: { Label("Edit seat & booking", systemImage: "ticket") }
-                    Divider()
-                    Button(role: .destructive) { confirmingDelete = true } label: { Label("Delete flight", systemImage: "trash") }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-            }
-        }
+        .ctScreen()
+        .toolbar(.hidden, for: .navigationBar)
         .refreshable { await refresh() }
         .sheet(isPresented: $editingBooking) { BookingEditor(flight: flight) }
-        .confirmationDialog("Delete \(FlightNumber.display(s.number))?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("Delete flight", role: .destructive) {
+        .confirmationDialog("Remove \(FlightNumber.display(s.number)) from your trips?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Remove flight", role: .destructive) {
                 appState.selectedFlightKey = nil
                 context.delete(flight)
             }
         }
         .task(id: flight.key) {
-            // Refresh on open when stale.
             let provider = ProviderFactory.current()
             if FlightRefresher.needsRefresh(flight, providerIsLive: !(provider is SimulatedFlightProvider)) {
                 await refresh()
@@ -76,215 +62,194 @@ struct FlightDetailView: View {
         isRefreshing = false
     }
 
-    private func header(_ s: FlightSnapshot) -> some View {
-        HStack(spacing: 12) {
-            AirlineBadge(airline: s.airline, number: s.number)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(FlightNumber.display(s.number)) • \(Fmt.day(s.departure.scheduled, in: s.departure.airport.timeZone))")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .textCase(.uppercase)
-                Text("\(s.departure.airport.displayCity) to \(s.arrival.airport.displayCity)")
-                    .font(.title2.weight(.semibold))
-                    .fontDesign(.rounded)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                if !s.airline.name.isEmpty {
-                    Text(s.airline.name).font(.subheadline).foregroundStyle(.secondary)
+    // MARK: Sections
+
+    private func topBar(_ s: FlightSnapshot) -> some View {
+        HStack(spacing: CT.Space.s) {
+            IconButton(systemName: "chevron.left", label: "Back") { appState.selectedFlightKey = nil }
+            Spacer()
+            ShareLink(item: shareText(s)) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(CT.Palette.textPrimary)
+                    .frame(width: 36, height: 36)
+                    .background(CT.Palette.surfaceRaised, in: Circle())
+            }
+            .accessibilityLabel("Share flight")
+            Menu {
+                Button { Task { await refresh() } } label: { Label("Refresh now", systemImage: "arrow.clockwise") }
+                Button { editingBooking = true } label: { Label("Edit ticket", systemImage: "ticket") }
+                Divider()
+                Button(role: .destructive) { confirmingDelete = true } label: { Label("Remove flight", systemImage: "trash") }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(CT.Palette.textPrimary)
+                    .frame(width: 36, height: 36)
+                    .background(CT.Palette.surfaceRaised, in: Circle())
+            }
+            .accessibilityLabel("More")
+        }
+        .padding(.top, CT.Space.l)
+    }
+
+    private func hero(_ s: FlightSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: CT.Space.m) {
+            HStack(spacing: CT.Space.m) {
+                AirlineMark(code: s.airline.iata ?? String(FlightNumber.display(s.number).prefix(2)))
+                VStack(alignment: .leading, spacing: 2) {
+                    Overline(text: "\(FlightNumber.display(s.number)) · \(Fmt.day(s.departure.scheduled, in: s.departure.airport.timeZone))")
+                    Text(s.airline.name.isEmpty ? "Flight" : s.airline.name)
+                        .font(CT.Typography.caption)
+                        .foregroundStyle(CT.Palette.textSecondary)
                 }
+                Spacer()
+                StatusChip(snapshot: s)
             }
-            Spacer(minLength: 0)
+            Text("\(s.departure.airport.displayCity) → \(s.arrival.airport.displayCity)")
+                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .foregroundStyle(CT.Palette.textPrimary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.75)
         }
-        .padding(.top, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, CT.Space.s)
     }
 
-    private var bookingCard: some View {
-        Button { editingBooking = true } label: {
-            HStack(spacing: 0) {
-                bookingField("Seat", flight.seat)
-                Divider().frame(height: 34)
-                bookingField("Cabin", flight.cabin)
-                Divider().frame(height: 34)
-                bookingField("Confirmation", flight.confirmationCode)
-            }
-        }
-        .buttonStyle(.plain)
-        .card()
+    private func statusBar(_ s: FlightSnapshot, now: Date) -> some View {
+        let showArrivalGate = s.status.isAirborne || s.status == .arrived
+        let gate = showArrivalGate ? s.arrival.gate : s.departure.gate
+        let belt = s.status == .arrived ? s.arrival.baggageBelt : nil
+        let tag: (String, String)? = belt.map { ("Belt", $0) } ?? gate.map { (showArrivalGate ? "Arr. gate" : "Gate", $0) }
+        return StatusBar(message: statusMessage(s, now: now), tone: Tone.status(s), tag: tag)
     }
 
-    private func bookingField(_ title: String, _ value: String) -> some View {
-        VStack(spacing: 3) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value.isEmpty ? "Add" : value)
-                .font(.headline)
-                .foregroundStyle(value.isEmpty ? Theme.route : .primary)
-                .lineLimit(1)
+    private func statusMessage(_ s: FlightSnapshot, now: Date) -> String {
+        switch s.status {
+        case .canceled: return "This flight was canceled"
+        case .diverted: return "Diverted to another airport"
+        case .arrived: return "Landed \(Fmt.relative(s.arrival.runway ?? s.arrival.best, now: now))"
+        case .boarding: return "Boarding now"
+        case .gateClosed: return "Doors closing · leaves \(Fmt.relative(s.departure.best, now: now))"
+        default:
+            if s.status.isAirborne { return "Landing \(Fmt.relative(s.arrival.best, now: now))" }
+            if let d = s.departure.delayMinutes, d >= 5 {
+                return "Running \(Fmt.duration(Double(d) * 60)) late · leaves \(Fmt.relative(s.departure.best, now: now))"
+            }
+            return "On schedule · leaves \(Fmt.relative(s.departure.best, now: now))"
         }
-        .frame(maxWidth: .infinity)
     }
 
     private func footer(now: Date) -> some View {
-        VStack(spacing: 4) {
+        VStack(spacing: CT.Space.xs) {
             if isRefreshing {
                 ProgressView().controlSize(.small)
             } else if let last = flight.lastRefreshed {
-                Text("Updated \(Fmt.relative(last, now: now)) • \(ProviderFactory.current().displayName)")
+                Text("Updated \(Fmt.relative(last, now: now)) · \(ProviderFactory.current().displayName)")
             }
             if let err = flight.lastRefreshError {
-                Text(err).foregroundStyle(Theme.majorDelay).multilineTextAlignment(.center)
-            }
-            if !flight.notes.isEmpty {
-                Text(flight.notes).padding(.top, 6)
+                Text(err).foregroundStyle(CT.Palette.majorDelay).multilineTextAlignment(.center)
             }
         }
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        .font(CT.Typography.caption)
+        .foregroundStyle(CT.Palette.textTertiary)
+        .padding(.top, CT.Space.s)
     }
 
     private func shareText(_ s: FlightSnapshot) -> String {
         let dep = s.departure, arr = s.arrival
         var lines = [
-            "\(FlightNumber.display(s.number)) \(dep.airport.code) → \(arr.airport.code) — \(s.status.label)",
-            "Departs \(Fmt.day(dep.best, in: dep.airport.timeZone)) \(Fmt.time(dep.best, in: dep.airport.timeZone)) local",
-            "Arrives \(Fmt.time(arr.best, in: arr.airport.timeZone)) local",
+            "\(FlightNumber.display(s.number)) \(dep.airport.code) → \(arr.airport.code) · \(s.status.label)",
+            "Leaves \(Fmt.day(dep.best, in: dep.airport.timeZone)) \(Fmt.time(dep.best, in: dep.airport.timeZone)) local",
+            "Lands \(Fmt.time(arr.best, in: arr.airport.timeZone)) local",
         ]
-        if let g = dep.gate { lines.append("Departure gate \(g)") }
+        if let g = dep.gate { lines.append("Gate \(g)") }
         if let b = arr.baggageBelt { lines.append("Baggage belt \(b)") }
         return lines.joined(separator: "\n")
     }
 }
 
-// MARK: - Sections
+// MARK: - Cards
 
-private struct StatusBanner: View {
-    let snapshot: FlightSnapshot
-    let now: Date
-
-    var body: some View {
-        let color = Theme.status(snapshot)
-        HStack {
-            Text(message)
-                .fontWeight(.semibold)
-                .foregroundStyle(color)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let gate = snapshot.status.isAirborne || snapshot.status == .arrived ? snapshot.arrival.gate : snapshot.departure.gate {
-                Label(gate, systemImage: "figure.walk")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(.black)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Theme.gateTag, in: RoundedRectangle(cornerRadius: 6))
-            }
-        }
-        .padding(.vertical, 12)
-        .padding(.horizontal, 14)
-        .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(color.opacity(0.35), lineWidth: 0.75))
-    }
-
-    private var message: String {
-        let s = snapshot
-        switch s.status {
-        case .canceled: return "This flight was canceled"
-        case .diverted: return "Diverted"
-        case .arrived:
-            if let belt = s.arrival.baggageBelt { return "Landed • Bags at belt \(belt)" }
-            return "Landed \(Fmt.relative(s.arrival.runway ?? s.arrival.best, now: now))"
-        case .boarding: return "Boarding now"
-        case .gateClosed: return "Gate closed • Departs \(Fmt.relative(s.departure.best, now: now))"
-        default:
-            if s.status.isAirborne {
-                return "Arrives \(Fmt.relative(s.arrival.best, now: now))"
-            }
-            if let d = s.departure.delayMinutes, d >= 5 {
-                return "Delayed \(Fmt.duration(Double(d) * 60)) • Departs \(Fmt.relative(s.departure.best, now: now))"
-            }
-            return "Departs \(Fmt.relative(s.departure.best, now: now))"
-        }
-    }
-}
-
-private struct RouteTimeline: View {
+/// Departure and arrival side by side, joined by the progress line.
+private struct JourneyCard: View {
     let snapshot: FlightSnapshot
     let now: Date
     let units: DistanceUnit
 
     var body: some View {
         let s = snapshot
-        VStack(alignment: .leading, spacing: 0) {
-            endpointRow(s.departure, isDeparture: true)
-            HStack(spacing: 12) {
-                Rectangle().fill(.quaternary).frame(width: 2).padding(.leading, 11)
-                Text(summary)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(.vertical, 12)
+        VStack(spacing: CT.Space.l) {
+            HStack(alignment: .top) {
+                column(s.departure, title: "Departs", alignment: .leading)
                 Spacer()
+                column(s.arrival, title: "Arrives", alignment: .trailing)
             }
-            endpointRow(s.arrival, isDeparture: false)
+            RouteProgress(fraction: s.progress(at: now), tone: Tone.status(s))
+            HStack {
+                if let d = s.blockDuration { label("clock", Fmt.duration(d)) }
+                Spacer()
+                if let km = s.resolvedDistanceKm { label("point.topleft.down.to.point.bottomright.curvepath", units.format(km: km)) }
+            }
+            Divider().overlay(CT.Palette.stroke)
+            HStack(alignment: .top) {
+                place(s.departure, alignment: .leading)
+                Spacer()
+                place(s.arrival, alignment: .trailing)
+            }
+        }
+        .ctCard()
+    }
+
+    private func column(_ e: FlightEndpoint, title: String, alignment: HorizontalAlignment) -> some View {
+        let tone = snapshot.status == .canceled ? Tone.canceled : Tone.punctuality(e.delayMinutes)
+        return VStack(alignment: alignment, spacing: 2) {
+            Overline(text: title)
+            Text(e.airport.code).font(CT.Typography.code).foregroundStyle(CT.Palette.textPrimary)
+            Text(Fmt.time(e.best, in: e.airport.timeZone)).font(CT.Typography.time).foregroundStyle(tone.color)
+            if let scheduled = e.scheduled, let best = e.best, abs(best.timeIntervalSince(scheduled)) >= 60 {
+                Text("Sched. \(Fmt.time(scheduled, in: e.airport.timeZone))")
+                    .font(CT.Typography.caption)
+                    .strikethrough()
+                    .foregroundStyle(CT.Palette.textTertiary)
+            }
+            if let delay = Fmt.delay(e.delayMinutes) {
+                Text(delay).font(CT.Typography.captionStrong).foregroundStyle(tone.color)
+            }
+            Text(Fmt.relative(e.best, now: now)).font(CT.Typography.caption).foregroundStyle(CT.Palette.textSecondary)
         }
     }
 
-    private var summary: String {
-        var parts: [String] = []
-        if let d = snapshot.blockDuration { parts.append("Total \(Fmt.duration(d))") }
-        if let km = snapshot.resolvedDistanceKm { parts.append(units.format(km: km)) }
-        return parts.joined(separator: " • ")
-    }
-
-    private func endpointRow(_ e: FlightEndpoint, isDeparture: Bool) -> some View {
+    private func place(_ e: FlightEndpoint, alignment: HorizontalAlignment) -> some View {
         let tz = e.airport.timeZone
-        let done = isDeparture ? (snapshot.status.isAirborne || snapshot.status == .arrived) : snapshot.status == .arrived
-        let color = snapshot.status == .canceled ? Theme.canceled : Theme.punctuality(e.delayMinutes)
-        return HStack(alignment: .top, spacing: 12) {
-            Image(systemName: isDeparture ? "arrow.up.right.circle.fill" : "arrow.down.right.circle.fill")
-                .font(.title3.weight(.bold))
-                .foregroundStyle(.white, done ? color : .secondary)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(e.airport.code).font(.title.weight(.bold)).fontDesign(.rounded)
-                    Spacer()
-                    if let scheduled = e.scheduled, let best = e.best, abs(best.timeIntervalSince(scheduled)) >= 60 {
-                        Text(Fmt.time(scheduled, in: tz))
-                            .strikethrough()
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    Text(Fmt.time(e.best, in: tz))
-                        .font(.title2.weight(.semibold))
-                        .foregroundStyle(color)
-                }
-                HStack {
-                    Text(e.airport.name).lineLimit(1)
-                    Spacer()
-                    if let delay = Fmt.delay(e.delayMinutes) { Text(delay).fontWeight(.semibold).foregroundStyle(color) }
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                HStack {
-                    Text(e.terminalAndGate ?? "Gate not yet assigned").fontWeight(.semibold)
-                    Spacer()
-                    Text(Fmt.relative(e.best, now: now))
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                if !isDeparture, let belt = e.baggageBelt {
-                    Label("Baggage belt \(belt)", systemImage: "suitcase.rolling.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-                if isDeparture, let desk = e.checkInDesk {
-                    Label("Check-in \(desk)", systemImage: "person.badge.clock")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-                if tz.identifier != TimeZone.current.identifier {
-                    Text("Local time (\(tz.abbreviation(for: e.best ?? now) ?? tz.identifier))")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                }
+        return VStack(alignment: alignment, spacing: 3) {
+            Text(e.airport.name)
+                .font(CT.Typography.captionStrong)
+                .foregroundStyle(CT.Palette.textPrimary)
+                .multilineTextAlignment(alignment == .leading ? .leading : .trailing)
+                .lineLimit(2)
+            Text(e.terminalAndGate ?? "Gate pending")
+                .font(CT.Typography.caption)
+                .foregroundStyle(CT.Palette.textSecondary)
+            if let desk = e.checkInDesk {
+                Text("Check-in \(desk)").font(CT.Typography.caption).foregroundStyle(CT.Palette.textSecondary)
+            }
+            if let belt = e.baggageBelt {
+                Text("Belt \(belt)").font(CT.Typography.caption).foregroundStyle(CT.Palette.textSecondary)
+            }
+            if tz.identifier != TimeZone.current.identifier {
+                Text("Local \(tz.abbreviation(for: e.best ?? now) ?? tz.identifier)")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(CT.Palette.textTertiary)
             }
         }
+        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .top))
+    }
+
+    private func label(_ icon: String, _ text: String) -> some View {
+        Label(text, systemImage: icon)
+            .font(CT.Typography.captionStrong)
+            .foregroundStyle(CT.Palette.textSecondary)
     }
 }
 
@@ -296,37 +261,64 @@ private struct InFlightCard: View {
     var body: some View {
         let s = snapshot
         let progress = s.progress(at: now)
-        VStack(alignment: .leading, spacing: 12) {
-            Text("In flight").font(.headline)
-            ProgressView(value: progress).tint(Theme.route)
+        VStack(alignment: .leading, spacing: CT.Space.m) {
+            CardHeader(title: "Live", icon: "dot.radiowaves.left.and.right") {
+                Text(progress.formatted(.percent.precision(.fractionLength(0))))
+                    .font(CT.Typography.captionStrong)
+                    .foregroundStyle(CT.Palette.brand)
+            }
             HStack {
                 if let km = s.resolvedDistanceKm {
-                    metric("Flown", units.format(km: km * progress))
-                    metric("Remaining", units.format(km: km * (1 - progress)))
+                    Metric(label: "Flown", value: units.format(km: km * progress))
+                    Metric(label: "To go", value: units.format(km: km * (1 - progress)))
                 }
                 if let end = s.arrival.runway ?? s.arrival.best {
-                    metric("Time left", Fmt.duration(max(0, end.timeIntervalSince(now))))
+                    Metric(label: "Time left", value: Fmt.duration(max(0, end.timeIntervalSince(now))))
                 }
             }
             if let p = s.position {
                 HStack {
-                    if let alt = p.altitudeFeet { metric("Altitude", "\(Int(alt).formatted()) ft") }
-                    if let kt = p.groundSpeedKnots { metric("Ground speed", "\(Int(kt)) kt") }
-                    if let hdg = p.headingDegrees { metric("Heading", "\(Int(hdg))°") }
+                    Metric(label: "Altitude", value: p.altitudeFeet.map { "\(Int($0).formatted()) ft" } ?? "—")
+                    Metric(label: "Speed", value: p.groundSpeedKnots.map { "\(Int($0)) kt" } ?? "—")
+                    Metric(label: "Track", value: p.headingDegrees.map { "\(Int($0))°" } ?? "—")
                 }
             } else {
-                Text("Position estimated from schedule.").font(.caption).foregroundStyle(.secondary)
+                Text("Position estimated from the schedule.")
+                    .font(CT.Typography.caption)
+                    .foregroundStyle(CT.Palette.textSecondary)
             }
         }
+        .ctCard()
+    }
+}
+
+/// The user's own booking details, styled as a ticket stub.
+private struct TicketCard: View {
+    let flight: TrackedFlight
+    let onEdit: () -> Void
+
+    var body: some View {
+        Button(action: onEdit) {
+            VStack(alignment: .leading, spacing: CT.Space.m) {
+                CardHeader(title: "Your ticket", icon: "ticket.fill") {
+                    Text(hasDetails ? "Edit" : "Add").font(CT.Typography.captionStrong).foregroundStyle(CT.Palette.brand)
+                }
+                HStack(spacing: CT.Space.s) {
+                    InfoTag(label: "Seat", value: flight.seat.isEmpty ? "—" : flight.seat)
+                    InfoTag(label: "Cabin", value: flight.cabin.isEmpty ? "—" : flight.cabin)
+                    InfoTag(label: "Booking", value: flight.confirmationCode.isEmpty ? "—" : flight.confirmationCode)
+                    Spacer(minLength: 0)
+                }
+                if !flight.notes.isEmpty {
+                    Text(flight.notes).font(CT.Typography.caption).foregroundStyle(CT.Palette.textSecondary)
+                }
+            }
+            .ctCard()
+        }
+        .buttonStyle(.plain)
     }
 
-    private func metric(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.subheadline.weight(.semibold)).monospacedDigit()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
+    private var hasDetails: Bool { !(flight.seat + flight.cabin + flight.confirmationCode + flight.notes).isEmpty }
 }
 
 private struct TimesCard: View {
@@ -334,29 +326,43 @@ private struct TimesCard: View {
 
     var body: some View {
         let d = snapshot.departure, a = snapshot.arrival
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Times").font(.headline)
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
-                GridRow {
-                    Text("")
-                    Text("Scheduled").gridColumnAlignment(.trailing)
-                    Text("Actual / est.").gridColumnAlignment(.trailing)
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                row("Gate departure", d.scheduled, d.revised ?? d.predicted, d.airport.timeZone)
-                row("Takeoff", nil, d.runway, d.airport.timeZone)
-                row("Landing", nil, a.runway, a.airport.timeZone)
-                row("Gate arrival", a.scheduled, a.revised ?? a.predicted, a.airport.timeZone)
+        VStack(alignment: .leading, spacing: CT.Space.m) {
+            CardHeader(title: "Timeline", icon: "clock.fill")
+            VStack(spacing: 0) {
+                step("Pushback", d.scheduled, d.revised ?? d.predicted, d.airport.timeZone, done: snapshot.status.isAirborne || snapshot.status == .arrived)
+                step("Wheels up", nil, d.runway, d.airport.timeZone, done: snapshot.status.isAirborne || snapshot.status == .arrived)
+                step("Touchdown", nil, a.runway, a.airport.timeZone, done: snapshot.status == .arrived)
+                step("At gate", a.scheduled, a.revised ?? a.predicted, a.airport.timeZone, done: snapshot.status == .arrived, last: true)
             }
         }
+        .ctCard()
     }
 
-    private func row(_ title: String, _ scheduled: Date?, _ actual: Date?, _ tz: TimeZone) -> some View {
-        GridRow {
-            Text(title).font(.subheadline)
-            Text(scheduled == nil ? "—" : Fmt.time(scheduled, in: tz)).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
-            Text(actual == nil ? "—" : Fmt.time(actual, in: tz)).font(.subheadline.weight(.semibold)).monospacedDigit()
+    private func step(_ title: String, _ scheduled: Date?, _ actual: Date?, _ tz: TimeZone, done: Bool, last: Bool = false) -> some View {
+        HStack(alignment: .top, spacing: CT.Space.m) {
+            VStack(spacing: 0) {
+                Circle()
+                    .fill(done ? CT.Palette.brand : CT.Palette.surfaceRaised)
+                    .overlay(Circle().stroke(CT.Palette.brand, lineWidth: 1.5))
+                    .frame(width: 11, height: 11)
+                    .padding(.top, 4)
+                if !last {
+                    Rectangle().fill(done ? CT.Palette.brand : CT.Palette.stroke).frame(width: 2).frame(minHeight: 26)
+                }
+            }
+            Text(title).font(CT.Typography.body).foregroundStyle(CT.Palette.textPrimary)
+            Spacer()
+            VStack(alignment: .trailing, spacing: 0) {
+                Text(actual.map { Fmt.time($0, in: tz) } ?? "—")
+                    .font(CT.Typography.timeSmall)
+                    .foregroundStyle(CT.Palette.textPrimary)
+                if let scheduled {
+                    Text("sched. \(Fmt.time(scheduled, in: tz))")
+                        .font(CT.Typography.caption)
+                        .foregroundStyle(CT.Palette.textTertiary)
+                }
+            }
+            .padding(.bottom, last ? 0 : CT.Space.s)
         }
     }
 }
@@ -365,81 +371,81 @@ private struct AircraftCard: View {
     let snapshot: FlightSnapshot
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Aircraft").font(.headline)
+        VStack(alignment: .leading, spacing: CT.Space.m) {
+            CardHeader(title: "Aircraft", icon: "airplane")
             HStack {
-                item("Type", snapshot.aircraftModel)
-                item("Registration", snapshot.registration)
-                item("Callsign", snapshot.callSign)
+                Metric(label: "Type", value: snapshot.aircraftModel ?? "—")
+                Metric(label: "Tail", value: snapshot.registration ?? "—")
+                Metric(label: "Callsign", value: snapshot.callSign ?? "—")
             }
             if snapshot.isCodeshare {
-                Text("This is a codeshare; another airline operates the flight.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text("Codeshare: another airline operates this flight.")
+                    .font(CT.Typography.caption)
+                    .foregroundStyle(CT.Palette.textSecondary)
             }
         }
-    }
-
-    private func item(_ title: String, _ value: String?) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value ?? "—").font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .ctCard()
     }
 }
 
-struct AirlineBadge: View {
-    let airline: AirlineInfo
-    let number: String
-
-    var body: some View {
-        let code = airline.iata ?? String(FlightNumber.display(number).prefix(2))
-        let hue = Double(SimulatedFlightProvider.stableHash(code) % 360) / 360
-        Text(code)
-            .font(.system(size: 17, weight: .heavy, design: .rounded))
-            .foregroundStyle(.white)
-            .frame(width: 48, height: 48)
-            .background(Color(hue: hue, saturation: 0.55, brightness: 0.62).gradient, in: RoundedRectangle(cornerRadius: 12))
-            .accessibilityLabel(airline.name)
-    }
-}
+// MARK: - Booking modal
 
 private struct BookingEditor: View {
     @Bindable var flight: TrackedFlight
     @Environment(\.dismiss) private var dismiss
+    private let cabins = ["Economy", "Premium", "Business", "First"]
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("Seat") {
-                    TextField("Seat, e.g. 14C", text: $flight.seat).textInputAutocapitalization(.characters)
-                    Picker("Cabin", selection: $flight.cabin) {
-                        Text("Not set").tag("")
-                        ForEach(["Economy", "Premium Economy", "Business", "First"], id: \.self) { Text($0).tag($0) }
+        VStack(spacing: 0) {
+            ModalHeader(title: "Your ticket", subtitle: "Only stored on this device") { dismiss() }
+            ScrollView {
+                VStack(alignment: .leading, spacing: CT.Space.l) {
+                    field("Seat", text: $flight.seat, placeholder: "14C")
+                    VStack(alignment: .leading, spacing: CT.Space.s) {
+                        Overline(text: "Cabin")
+                        HStack {
+                            ForEach(cabins, id: \.self) { cabin in
+                                ChoiceChip(title: cabin, selected: flight.cabin == cabin) {
+                                    flight.cabin = flight.cabin == cabin ? "" : cabin
+                                }
+                            }
+                        }
                     }
+                    field("Booking code", text: $flight.confirmationCode, placeholder: "ABC123")
+                    VStack(alignment: .leading, spacing: CT.Space.s) {
+                        Overline(text: "Notes")
+                        TextField("Lounge, meal, connection…", text: $flight.notes, axis: .vertical)
+                            .lineLimit(3...6)
+                            .ctInputField()
+                    }
+                    Button("Done") { dismiss() }
+                        .buttonStyle(PrimaryButtonStyle())
+                        .padding(.top, CT.Space.s)
                 }
-                Section("Booking") {
-                    TextField("Confirmation code", text: $flight.confirmationCode)
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
-                }
-                Section("Notes") {
-                    TextField("Notes", text: $flight.notes, axis: .vertical).lineLimit(3...8)
-                }
+                .padding(CT.Space.l + 4)
             }
-            .navigationTitle("Booking")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
-        .presentationDetents([.medium, .large])
+        .ctModal(detents: [.medium, .large])
+    }
+
+    private func field(_ title: String, text: Binding<String>, placeholder: String) -> some View {
+        VStack(alignment: .leading, spacing: CT.Space.s) {
+            Overline(text: title)
+            TextField(placeholder, text: text)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .font(CT.Typography.headline)
+                .ctInputField()
+        }
     }
 }
 
 extension View {
-    func card() -> some View {
-        padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    /// Filled text input used inside modals.
+    func ctInputField() -> some View {
+        padding(.horizontal, CT.Space.l)
+            .padding(.vertical, CT.Space.m)
+            .background(CT.Palette.surface, in: RoundedRectangle(cornerRadius: CT.Radius.control, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: CT.Radius.control, style: .continuous).stroke(CT.Palette.stroke, lineWidth: 0.5))
     }
 }

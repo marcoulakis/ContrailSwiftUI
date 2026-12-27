@@ -18,87 +18,116 @@ struct AddFlightView: View {
     @State private var isSearching = false
     @State private var error: String?
     @State private var searched = false
+    @State private var showingCalendar = false
     @FocusState private var numberFocused: Bool
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    TextField("Flight number, e.g. DL 2534", text: $number)
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
-                        .font(.title3.weight(.semibold))
-                        .focused($numberFocused)
-                        .submitLabel(.search)
-                        .onSubmit(search)
-                    DatePicker("Departure date", selection: $date, displayedComponents: .date)
-                    quickDates
-                } footer: {
-                    Text("Searching \(ProviderFactory.current().displayName).")
-                }
+        VStack(spacing: 0) {
+            ModalHeader(title: "Add a flight", subtitle: "Source: \(ProviderFactory.current().displayName)") { dismiss() }
 
-                Section {
+            ScrollView {
+                VStack(alignment: .leading, spacing: CT.Space.l) {
+                    numberField
+                    dateChooser
                     Button(action: search) {
-                        HStack {
-                            Text("Search").fontWeight(.semibold)
-                            Spacer()
-                            if isSearching { ProgressView() }
+                        HStack(spacing: CT.Space.s) {
+                            if isSearching { ProgressView().tint(CT.Palette.onBrand) }
+                            Text(isSearching ? "Searching…" : "Find flight")
                         }
                     }
+                    .buttonStyle(PrimaryButtonStyle())
                     .disabled(!FlightNumber.isPlausible(number) || isSearching)
-                }
 
-                if let error {
-                    Section {
-                        Label(error, systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(Theme.majorDelay)
-                        if error == ProviderError.missingAPIKey.errorDescription {
-                            Button("Open Settings") {
-                                dismiss()
-                                appState.showingSettings = true
-                            }
-                        }
+                    if let error { errorCard(error) }
+
+                    if searched && results.isEmpty && error == nil && !isSearching {
+                        EmptyStateView(icon: "magnifyingglass",
+                                       title: "No match",
+                                       message: "No \(FlightNumber.display(number)) departing that day. Check the number and the local departure date.")
+                            .ctCard()
                     }
-                }
 
-                if searched && results.isEmpty && error == nil && !isSearching {
-                    Section {
-                        Text("No flight \(FlightNumber.display(number)) found on that date. Check the number and the *local* departure date.")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                if !results.isEmpty {
-                    Section(results.count > 1 ? "Choose your leg" : "Result") {
+                    if !results.isEmpty {
+                        Overline(text: results.count > 1 ? "Pick your leg" : "Found")
                         ForEach(results) { snapshot in
-                            Button { add(snapshot) } label: { ResultRow(snapshot: snapshot, alreadyAdded: isAdded(snapshot)) }
-                                .disabled(isAdded(snapshot))
+                            Button { add(snapshot) } label: {
+                                ResultCard(snapshot: snapshot, alreadyAdded: isAdded(snapshot))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(isAdded(snapshot))
                         }
                     }
                 }
+                .padding(.horizontal, CT.Space.l + 4)
+                .padding(.vertical, CT.Space.m)
             }
-            .navigationTitle("Add Flight")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+        }
+        .ctModal()
+        .onAppear { numberFocused = true }
+        .onChange(of: number) { reset() }
+        .onChange(of: date) { reset() }
+    }
+
+    private var numberField: some View {
+        VStack(alignment: .leading, spacing: CT.Space.s) {
+            Overline(text: "Flight number")
+            HStack(spacing: CT.Space.m) {
+                Image(systemName: "airplane").foregroundStyle(CT.Palette.brand)
+                TextField("e.g. DL 2534", text: $number)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .focused($numberFocused)
+                    .submitLabel(.search)
+                    .onSubmit(search)
+                if !number.isEmpty {
+                    Button { number = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(CT.Palette.textTertiary)
+                    }
+                    .accessibilityLabel("Clear")
+                }
             }
-            .onAppear { numberFocused = true }
-            .onChange(of: number) { results = []; searched = false; error = nil }
-            .onChange(of: date) { results = []; searched = false; error = nil }
+            .ctInputField()
         }
     }
 
-    private var quickDates: some View {
-        HStack {
-            ForEach([("Yesterday", -1), ("Today", 0), ("Tomorrow", 1)], id: \.1) { label, offset in
-                let target = Calendar.current.date(byAdding: .day, value: offset, to: .now)!
-                Button(label) { date = target }
-                    .buttonStyle(.bordered)
-                    .tint(Calendar.current.isDate(date, inSameDayAs: target) ? Theme.route : .secondary)
-                    .font(.footnote.weight(.medium))
+    private var dateChooser: some View {
+        VStack(alignment: .leading, spacing: CT.Space.s) {
+            Overline(text: "Departure date")
+            HStack(spacing: CT.Space.s) {
+                ForEach([("Yesterday", -1), ("Today", 0), ("Tomorrow", 1)], id: \.1) { label, offset in
+                    let target = Calendar.current.date(byAdding: .day, value: offset, to: .now)!
+                    ChoiceChip(title: label, selected: Calendar.current.isDate(date, inSameDayAs: target)) { date = target }
+                }
+                ChoiceChip(title: isQuickDate ? "Other…" : date.formatted(.dateTime.day().month(.abbreviated)),
+                           selected: !isQuickDate) { withAnimation(CT.Motion.standard) { showingCalendar.toggle() } }
+            }
+            if showingCalendar {
+                DatePicker("Date", selection: $date, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .ctCard(padding: CT.Space.s)
             }
         }
     }
+
+    private var isQuickDate: Bool {
+        (-1...1).contains { Calendar.current.isDate(date, inSameDayAs: Calendar.current.date(byAdding: .day, value: $0, to: .now)!) }
+    }
+
+    private func errorCard(_ message: String) -> some View {
+        VStack(alignment: .leading, spacing: CT.Space.s) {
+            StatusBar(message: message, tone: .majorDelay)
+            if message == ProviderError.missingAPIKey.errorDescription {
+                Button("Open Settings") {
+                    dismiss()
+                    appState.showingSettings = true
+                }
+                .buttonStyle(SecondaryButtonStyle())
+            }
+        }
+    }
+
+    private func reset() { results = []; searched = false; error = nil }
 
     private func isAdded(_ s: FlightSnapshot) -> Bool { existing.contains { $0.key == s.id } }
 
@@ -129,31 +158,46 @@ struct AddFlightView: View {
     }
 }
 
-private struct ResultRow: View {
+private struct ResultCard: View {
     let snapshot: FlightSnapshot
     let alreadyAdded: Bool
 
     var body: some View {
         let s = snapshot
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\(s.departure.airport.code) → \(s.arrival.airport.code)")
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-                Text("\(s.departure.airport.displayCity) to \(s.arrival.airport.displayCity)")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Text("\(Fmt.time(s.departure.scheduled, in: s.departure.airport.timeZone)) – \(Fmt.time(s.arrival.scheduled, in: s.arrival.airport.timeZone)) • \(s.airline.name)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: CT.Space.m) {
+            HStack {
+                AirlineMark(code: s.airline.iata ?? String(FlightNumber.display(s.number).prefix(2)), size: 28)
+                Text(s.airline.name).font(CT.Typography.captionStrong).foregroundStyle(CT.Palette.textSecondary)
+                Spacer()
+                if alreadyAdded {
+                    StatusChip(text: "Added", tone: .onTime)
+                } else {
+                    StatusChip(snapshot: s)
+                }
             }
-            Spacer()
-            if alreadyAdded {
-                Label("Added", systemImage: "checkmark.circle.fill").labelStyle(.iconOnly).foregroundStyle(Theme.onTime)
-            } else {
-                StatusPill(snapshot: s)
+            HStack {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(s.departure.airport.code).font(CT.Typography.codeSmall)
+                    Text(Fmt.time(s.departure.scheduled, in: s.departure.airport.timeZone)).font(CT.Typography.timeSmall).foregroundStyle(CT.Palette.textSecondary)
+                    Text(s.departure.airport.displayCity).font(CT.Typography.caption).foregroundStyle(CT.Palette.textSecondary)
+                }
+                Spacer()
+                Image(systemName: "arrow.right").foregroundStyle(CT.Palette.textTertiary)
+                Spacer()
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(s.arrival.airport.code).font(CT.Typography.codeSmall)
+                    Text(Fmt.time(s.arrival.scheduled, in: s.arrival.airport.timeZone)).font(CT.Typography.timeSmall).foregroundStyle(CT.Palette.textSecondary)
+                    Text(s.arrival.airport.displayCity).font(CT.Typography.caption).foregroundStyle(CT.Palette.textSecondary)
+                }
+            }
+            .foregroundStyle(CT.Palette.textPrimary)
+            if !alreadyAdded {
+                Label("Tap to track", systemImage: "plus.circle.fill")
+                    .font(CT.Typography.captionStrong)
+                    .foregroundStyle(CT.Palette.brand)
             }
         }
+        .ctCard()
     }
 }
 

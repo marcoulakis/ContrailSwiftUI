@@ -54,32 +54,15 @@ enum Fmt {
     }
 }
 
+/// Legacy aliases onto the design system (see DesignSystem/Tokens.swift).
 enum Theme {
-    static let accent = Color.accentColor
-    static let route = Color(red: 0.23, green: 0.42, blue: 0.64)
-    static let routeHalo = Color(red: 0.62, green: 0.76, blue: 0.92).opacity(0.55)
-    static let onTime = Color(red: 0.13, green: 0.62, blue: 0.42)
-    static let minorDelay = Color(red: 0.90, green: 0.58, blue: 0.10)
-    static let majorDelay = Color(red: 0.86, green: 0.26, blue: 0.22)
-    static let canceled = Color(red: 0.75, green: 0.16, blue: 0.20)
-    static let gateTag = Color(red: 0.98, green: 0.84, blue: 0.30)
+    static let route = CT.Palette.route
+    static let routeHalo = CT.Palette.routeHalo
+    static let onTime = CT.Palette.onTime
+    static let minorDelay = CT.Palette.minorDelay
+    static let majorDelay = CT.Palette.majorDelay
+    static let canceled = CT.Palette.canceled
 
-    /// Color reflecting punctuality for a given delay.
-    static func punctuality(_ minutes: Int?) -> Color {
-        guard let minutes else { return .secondary }
-        if minutes < 15 { return onTime }
-        if minutes < 45 { return minorDelay }
-        return majorDelay
-    }
-
-    static func status(_ snapshot: FlightSnapshot) -> Color {
-        switch snapshot.status {
-        case .canceled, .diverted: return canceled
-        case .arrived: return punctuality(snapshot.arrival.delayMinutes)
-        case .unknown: return .secondary
-        default:
-            let delay = snapshot.status.isAirborne ? snapshot.arrival.delayMinutes : snapshot.departure.delayMinutes
-            return punctuality(delay)
-        }
-    }
+    static func punctuality(_ minutes: Int?) -> Color { Tone.punctuality(minutes).color }
+    static func status(_ snapshot: FlightSnapshot) -> Color { Tone.status(snapshot).color }
 }
