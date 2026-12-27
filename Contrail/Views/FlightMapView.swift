@@ -87,8 +87,11 @@ struct FlightMapView: View {
             .overlay {
                 if weatherLayer != .none, let visibleRegion {
                     WeatherOverlay(layer: weatherLayer, region: visibleRegion, proxy: proxy, tick: cameraTick)
+                        .ignoresSafeArea()
                 }
             }
+            // The overlay places its tiles in the map's own coordinates.
+            .coordinateSpace(.named(WeatherOverlay.space))
           }
         }
         .overlay(alignment: .topTrailing) {

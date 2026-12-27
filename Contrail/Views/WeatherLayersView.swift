@@ -17,9 +17,11 @@ struct WeatherOverlay: View {
     let proxy: MapProxy
     let tick: Int
     private let store = WeatherTiles.shared
+    static let space = "contrail.map"
 
     var body: some View {
         GeometryReader { g in
+            let origin = g.frame(in: .named(Self.space)).origin
             let box = Self.box(region)
             let keys = WeatherTiles.tiles(layer: layer, south: box.s, north: box.n, west: box.w, east: box.e,
                                           widthPoints: g.size.width)
@@ -29,7 +31,7 @@ struct WeatherOverlay: View {
                     _ = tick
                     for t in keys {
                         guard let image = store.image(layer, t, now: ctx.date) else { continue }
-                        Self.draw(image, tile: t, box: box, in: &gc, size: size, proxy: proxy)
+                        Self.draw(image, tile: t, box: box, in: &gc, size: size, origin: origin, proxy: proxy)
                     }
                 }
                 .task(id: "\(layer.rawValue)|\(stamp)|\(keys.map { "\($0.z)/\($0.x)/\($0.y)" }.joined(separator: ","))") {
@@ -52,8 +54,13 @@ struct WeatherOverlay: View {
     }
 
     private static func draw(_ image: CGImage, tile t: TileKey, box: Box, in gc: inout GraphicsContext,
-                             size: CGSize, proxy: MapProxy) {
-        let n = t.z <= 2 ? 8 : t.z <= 4 ? 4 : 2
+                             size: CGSize, origin: CGPoint, proxy: MapProxy) {
+        // Smaller pieces far out, where the globe curves the most.
+        let n = t.z <= 2 ? 16 : t.z <= 4 ? 8 : 4
+        func point(_ lat: Double, _ lon: Double) -> CGPoint? {
+            guard let p = proxy.convert(CLLocationCoordinate2D(latitude: lat, longitude: lon), to: .named(space)) else { return nil }
+            return CGPoint(x: p.x - origin.x, y: p.y - origin.y)
+        }
         let cw = Double(image.width) / Double(n), ch = Double(image.height) / Double(n)
         let screen = CGRect(origin: .zero, size: size)
         for i in 0..<n {
@@ -66,20 +73,26 @@ struct WeatherOverlay: View {
                 let midLat = (north + south) / 2, midLon = (w + e) / 2
                 guard midLat >= box.s - 2 * (north - south), midLat <= box.n + 2 * (north - south),
                       midLon >= box.w - 2 * (e - w), midLon <= box.e + 2 * (e - w) else { continue }
-                guard let p00 = proxy.convert(CLLocationCoordinate2D(latitude: north, longitude: w), to: .local),
-                      let p10 = proxy.convert(CLLocationCoordinate2D(latitude: north, longitude: e), to: .local),
-                      let p01 = proxy.convert(CLLocationCoordinate2D(latitude: south, longitude: w), to: .local),
-                      let p11 = proxy.convert(CLLocationCoordinate2D(latitude: south, longitude: e), to: .local) else { continue }
+                guard let p00 = point(north, w), let p10 = point(north, e),
+                      let p01 = point(south, w), let p11 = point(south, e) else { continue }
+                // A piece that folds over (far side of the globe) has its corners in the wrong order.
+                let area = (p10.x - p00.x) * (p01.y - p00.y) - (p10.y - p00.y) * (p01.x - p00.x)
+                guard area > 0 else { continue }
                 let bounds = CGRect(x: min(p00.x, p10.x, p01.x, p11.x), y: min(p00.y, p10.y, p01.y, p11.y), width: 0, height: 0)
                     .union(CGRect(x: max(p00.x, p10.x, p01.x, p11.x), y: max(p00.y, p10.y, p01.y, p11.y), width: 0, height: 0))
                 guard bounds.intersects(screen), bounds.width < size.width * 3, bounds.height < size.height * 3 else { continue }
-                guard let cell = image.cropping(to: CGRect(x: Double(i) * cw, y: Double(j) * ch, width: cw, height: ch)) else { continue }
+                // Crop with a 2 px margin so the slightly grown triangles still find pixels.
+                let cellRect = CGRect(x: Double(i) * cw, y: Double(j) * ch, width: cw, height: ch)
+                let crop = cellRect.insetBy(dx: -2, dy: -2)
+                    .intersection(CGRect(x: 0, y: 0, width: image.width, height: image.height)).integral
+                guard let cell = image.cropping(to: crop) else { continue }
                 let resolved = gc.resolve(Image(decorative: cell, scale: 1))
-                let w0 = Double(cell.width), h0 = Double(cell.height)
-                triangle(resolved, from: [CGPoint(x: 0, y: 0), CGPoint(x: w0, y: 0), CGPoint(x: w0, y: h0)],
-                         to: [p00, p10, p11], size: CGSize(width: w0, height: h0), in: &gc)
-                triangle(resolved, from: [CGPoint(x: 0, y: 0), CGPoint(x: w0, y: h0), CGPoint(x: 0, y: h0)],
-                         to: [p00, p11, p01], size: CGSize(width: w0, height: h0), in: &gc)
+                let ox = cellRect.minX - crop.minX, oy = cellRect.minY - crop.minY
+                let q00 = CGPoint(x: ox, y: oy), q10 = CGPoint(x: ox + cw, y: oy)
+                let q01 = CGPoint(x: ox, y: oy + ch), q11 = CGPoint(x: ox + cw, y: oy + ch)
+                let full = CGSize(width: crop.width, height: crop.height)
+                triangle(resolved, from: [q00, q10, q11], to: [p00, p10, p11], size: full, in: &gc)
+                triangle(resolved, from: [q00, q11, q01], to: [p00, p11, p01], size: full, in: &gc)
             }
         }
     }
@@ -88,10 +101,17 @@ struct WeatherOverlay: View {
                                  size: CGSize, in gc: inout GraphicsContext) {
         guard let transform = affine(s, d) else { return }
         var c = gc
+        // Grow each triangle a hair past its edges so neighbours overlap
+        // instead of leaving hairline gaps (the visible mesh).
+        let cx = (d[0].x + d[1].x + d[2].x) / 3, cy = (d[0].y + d[1].y + d[2].y) / 3
+        let grown = d.map { p -> CGPoint in
+            let dx = p.x - cx, dy = p.y - cy, len = max(0.001, hypot(dx, dy))
+            return CGPoint(x: p.x + dx / len * 0.9, y: p.y + dy / len * 0.9)
+        }
         var path = Path()
-        path.addLines(d)
+        path.addLines(grown)
         path.closeSubpath()
-        c.clip(to: path, style: FillStyle(antialiased: false))
+        c.clip(to: path)
         c.concatenate(transform)
         c.draw(image, in: CGRect(origin: .zero, size: size))
     }
