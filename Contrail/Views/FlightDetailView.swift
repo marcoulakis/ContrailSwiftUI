@@ -433,11 +433,11 @@ struct FlightDetailView: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                     ForEach(links, id: \.kind) { link in
                         Link(destination: link.url) {
-                            HStack(spacing: 6) {
-                                link.icon.font(.subheadline.weight(.semibold)).frame(width: 18)
-                                Text(link.title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                            }
-                            .frame(maxWidth: .infinity)
+                            Text(link.title)
+                                .font(.subheadline.weight(.semibold))
+                                .tracking(0.5)
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
                             .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         }
@@ -453,26 +453,26 @@ struct FlightDetailView: View {
         }
     }
 
-    private struct ContactLink { let kind: String; let title: String; let icon: Text; let url: URL }
+    private struct ContactLink { let kind: String; let title: String; let url: URL }
 
     private func contactLinks(entry: AirlineEntry?, contacts: AirlineContacts?) -> [ContactLink] {
         var out: [ContactLink] = []
         if let url = entry?.website ?? contacts?.website.flatMap({ URL(string: $0) }) {
-            out.append(.init(kind: "web", title: "Website", icon: Text(Image(systemName: "globe")), url: url))
+            out.append(.init(kind: "web", title: "WEBSITE", url: url))
         }
         if let phone = contacts?.phone, let url = URL(string: "tel:" + phone.filter { $0.isNumber || $0 == "+" }) {
-            out.append(.init(kind: "phone", title: phone, icon: Text(Image(systemName: "phone.fill")), url: url))
+            out.append(.init(kind: "phone", title: "PHONE", url: url))
         } else if let name = entry?.name,
                   let q = "\(name) customer service phone number".addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
                   let url = URL(string: "https://duckduckgo.com/?q=\(q)") {
             // No verified number: look it up instead of guessing one.
-            out.append(.init(kind: "phone", title: "Phone", icon: Text(Image(systemName: "phone.fill")), url: url))
+            out.append(.init(kind: "phone", title: "PHONE", url: url))
         }
         if let x = contacts?.x, let url = URL(string: "https://x.com/\(x)") {
-            out.append(.init(kind: "x", title: "@\(x)", icon: Text("𝕏").fontWeight(.heavy), url: url))
+            out.append(.init(kind: "x", title: "TWITTER", url: url))
         }
         if let ig = contacts?.instagram, let url = URL(string: "https://www.instagram.com/\(ig)") {
-            out.append(.init(kind: "instagram", title: "@\(ig)", icon: Text(Image(systemName: "camera")), url: url))
+            out.append(.init(kind: "instagram", title: "INSTAGRAM", url: url))
         }
         return out
     }
