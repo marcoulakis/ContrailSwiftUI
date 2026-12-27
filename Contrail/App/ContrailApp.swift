@@ -50,9 +50,23 @@ struct ContrailApp: App {
 @Observable
 final class AppState {
     var selectedTab: AppTab = .flights
-    /// Navigation path of the My Flights tab (flight keys).
+    /// Navigation paths of the My Flights and Logbook tabs (flight keys).
     var flightsPath: [String] = []
+    var logbookPath: [String] = []
     var showingSettings = false
+    /// Height of the sheet over the map.
+    var detent: PresentationDetent = .medium
+
+    static let peekDetent: PresentationDetent = .height(190)
+
+    /// The flight currently open in the visible tab, if any.
+    var focusedKey: String? {
+        switch selectedTab {
+        case .flights: flightsPath.last
+        case .logbook: logbookPath.last
+        case .search: nil
+        }
+    }
 
     /// Jump to a flight's detail from anywhere (search, live accessory).
     func open(_ key: String) {

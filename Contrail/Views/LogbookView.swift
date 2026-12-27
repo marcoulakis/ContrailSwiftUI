@@ -20,14 +20,9 @@ struct LogbookView: View {
         let filtered = year.map { y in past.filter { Calendar.current.component(.year, from: $0.departureDate) == y } } ?? past
         let stats = FlightStats(snapshots: filtered.map(\.snapshot))
 
-        NavigationStack {
+        NavigationStack(path: Bindable(appState).logbookPath) {
             List {
                 if stats.flightCount > 0 {
-                    Section {
-                        FlightMapView(flights: filtered, interactive: false, showsPlanes: false)
-                            .frame(height: 200)
-                            .listRowInsets(EdgeInsets())
-                    }
                     Section { summary(stats) }
                     Section { statsGrid(stats) }
                     Section("Records") {

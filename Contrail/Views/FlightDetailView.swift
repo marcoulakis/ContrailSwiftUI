@@ -21,13 +21,11 @@ struct FlightDetailView: View {
         TimelineView(.periodic(from: .now, by: 20)) { ctx in
             List {
                 Section {
-                    FlightMapView(flights: [flight])
-                        .frame(height: 280)
-                        .overlay(alignment: .bottomLeading) { mapStatus(s, now: ctx.date) }
-                        .listRowInsets(EdgeInsets())
+                    header(s)
+                    Label(statusMessage(s, now: ctx.date), systemImage: statusIcon(s))
+                        .font(.headline)
+                        .foregroundStyle(Tone.status(s).color)
                 }
-
-                Section { header(s) }
 
                 Section("Departure") { EndpointRows(endpoint: s.departure, snapshot: s, isDeparture: true, now: ctx.date) }
                 Section("Arrival") { EndpointRows(endpoint: s.arrival, snapshot: s, isDeparture: false, now: ctx.date) }
@@ -106,16 +104,6 @@ struct FlightDetailView: View {
     }
 
     // MARK: Pieces
-
-    private func mapStatus(_ s: FlightSnapshot, now: Date) -> some View {
-        Label(statusMessage(s, now: now), systemImage: statusIcon(s))
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Tone.status(s).color)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
-            .glassCapsule()
-            .padding(12)
-    }
 
     private func header(_ s: FlightSnapshot) -> some View {
         HStack(spacing: 12) {

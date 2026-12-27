@@ -19,13 +19,6 @@ struct MyFlightsView: View {
 
         NavigationStack(path: $appState.flightsPath) {
             List {
-                if !active.isEmpty {
-                    Section {
-                        FlightMapView(flights: active, interactive: false)
-                            .frame(height: 220)
-                            .listRowInsets(EdgeInsets())
-                    }
-                }
                 if !now.isEmpty {
                     Section("Now") {
                         ForEach(now, id: \.key) { row($0) }

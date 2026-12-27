@@ -2,9 +2,10 @@
 //  RootView.swift
 //  Contrail
 //
-//  Native TabView: My Flights, Logbook, and a Search tab. On iOS 26+ the tab
-//  bar is Liquid Glass, Search is the separate round glass button, the bar
-//  minimizes on scroll, and a live flight rides above it as an accessory.
+//  A full-screen map with a sheet floating over it. The sheet holds a native
+//  TabView: My Flights, Logbook and Search. On iOS 26+ the sheet and tab bar
+//  are Liquid Glass, Search is the separate round glass button, and a live
+//  flight rides above the tab bar as an accessory.
 //
 
 import SwiftUI
@@ -16,8 +17,22 @@ struct RootView: View {
     @Query(sort: \TrackedFlight.departureDate) private var flights: [TrackedFlight]
 
     var body: some View {
-        tabs
-            .sheet(isPresented: Bindable(appState).showingSettings) { SettingsView() }
+        @Bindable var appState = appState
+
+        FlightMapView(flights: mapFlights)
+            .ignoresSafeArea()
+            .sheet(isPresented: .constant(true)) {
+                tabs
+                    .presentationDetents([AppState.peekDetent, .medium, .large], selection: $appState.detent)
+                    .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                    .presentationDragIndicator(.visible)
+                    .interactiveDismissDisabled()
+                    .sheet(isPresented: $appState.showingSettings) { SettingsView() }
+            }
+            // Opening a flight lowers the sheet so its route is visible behind it.
+            .onChange(of: appState.focusedKey) { _, key in
+                if key != nil, appState.detent == .large { appState.detent = .medium }
+            }
             #if DEBUG
             .onAppear(perform: applyDebugArguments)
             #endif
@@ -46,6 +61,15 @@ struct RootView: View {
                 LogbookView().tabItem { Label("Logbook", systemImage: "book.closed") }.tag(AppTab.logbook)
                 SearchFlightsView().tabItem { Label("Search", systemImage: "magnifyingglass") }.tag(AppTab.search)
             }
+        }
+    }
+
+    /// What the map behind the sheet shows: the open flight, else the tab's flights.
+    private var mapFlights: [TrackedFlight] {
+        if let key = appState.focusedKey, let flight = flights.first(where: { $0.key == key }) { return [flight] }
+        switch appState.selectedTab {
+        case .logbook: return flights.filter { $0.isPast() }
+        case .flights, .search: return flights.filter { !$0.isPast() }
         }
     }
 
