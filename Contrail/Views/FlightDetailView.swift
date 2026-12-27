@@ -46,12 +46,12 @@ struct FlightDetailView: View {
                     endpoint(s, isDeparture: false, now: ctx.date)
                     bookingCards
                     leaveCard(s)
+                    goodToKnow(s)
+                    planeCard(s, now: ctx.date)
                     timesCard(s)
                     airlineCard(s)
                     routeHistoryCard(s)
-                    recordCard(s)
-                    planeCard(s, now: ctx.date)
-                    conditionsSection(s)
+                    updatesCard(s, now: ctx.date)
                     notesCard
                     footer(now: ctx.date)
                     Button(role: .destructive) { confirmingDelete = true } label: {
@@ -419,6 +419,7 @@ struct FlightDetailView: View {
 
     private func airlineCard(_ s: FlightSnapshot) -> some View {
         let entry = s.airline.iata.flatMap(Directory.airline(iata:))
+        let contacts = AirlineContacts.forAirline(entry?.iata ?? s.airlineCode)
         return Card {
             HStack(spacing: 14) {
                 AirlineLogo(code: s.airlineCode, size: 36)
@@ -427,23 +428,48 @@ struct FlightDetailView: View {
                     if let alliance = entry?.alliance { Text(alliance).font(.subheadline.weight(.medium)).foregroundStyle(.secondary) }
                 }
             }
-            if let entry {
-                Link(destination: entry.website) {
-                    Text("WEBSITE")
-                        .font(.subheadline.weight(.semibold))
-                        .tracking(0.5)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            let links = contactLinks(entry: entry, contacts: contacts)
+            if !links.isEmpty {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                    ForEach(links, id: \.title) { link in
+                        Link(destination: link.url) {
+                            HStack(spacing: 6) {
+                                link.icon.font(.subheadline.weight(.semibold)).frame(width: 18)
+                                Text(link.title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        }
+                        .foregroundStyle(.primary)
+                    }
                 }
-                .foregroundStyle(.primary)
             }
             HStack(alignment: .top) {
-                codeColumn("Callsign", s.callSign ?? "—")
+                codeColumn("ATC Callsign", contacts?.callsign?.capitalized ?? s.callSign ?? "—")
                 codeColumn("ICAO", s.airline.icao ?? entry?.icao ?? "—")
                 codeColumn("IATA", s.airline.iata ?? "—")
             }
         }
+    }
+
+    private struct ContactLink { let title: String; let icon: Text; let url: URL }
+
+    private func contactLinks(entry: AirlineEntry?, contacts: AirlineContacts?) -> [ContactLink] {
+        var out: [ContactLink] = []
+        if let url = entry?.website ?? contacts?.website.flatMap({ URL(string: $0) }) {
+            out.append(.init(title: "Website", icon: Text(Image(systemName: "globe")), url: url))
+        }
+        if let phone = contacts?.phone, let url = URL(string: "tel:" + phone.filter { $0.isNumber || $0 == "+" }) {
+            out.append(.init(title: phone, icon: Text(Image(systemName: "phone.fill")), url: url))
+        }
+        if let x = contacts?.x, let url = URL(string: "https://x.com/\(x)") {
+            out.append(.init(title: "@\(x)", icon: Text("𝕏").fontWeight(.heavy), url: url))
+        }
+        if let ig = contacts?.instagram, let url = URL(string: "https://www.instagram.com/\(ig)") {
+            out.append(.init(title: "@\(ig)", icon: Text(Image(systemName: "camera")), url: url))
+        }
+        return out
     }
 
     private func codeColumn(_ title: String, _ value: String) -> some View {
@@ -578,15 +604,15 @@ struct FlightDetailView: View {
 
     // MARK: Airports right now
 
-    private func conditionsSection(_ s: FlightSnapshot) -> some View {
+    private func goodToKnow(_ s: FlightSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Airports Right Now").font(.title3.weight(.bold)).padding(.top, 8)
-            airportConditions(s.departure.airport, conditions: depConditions, weather: depWeather, isDeparture: true)
-            airportConditions(s.arrival.airport, conditions: arrConditions, weather: arrWeather, isDeparture: false)
+            Text("Good to Know").font(.title3.weight(.bold)).padding(.top, 8)
+            weatherCard("Departure Weather", airport: s.departure.airport, weather: depWeather)
+            weatherCard("Arrival Weather", airport: s.arrival.airport, weather: arrWeather)
             if let change = timeZoneChange(s) {
                 Card {
                     HStack(spacing: 16) {
-                        Image(systemName: "clock.arrow.2.circlepath").font(.title3)
+                        Image(systemName: "clock.arrow.2.circlepath").font(.title3).frame(width: 30)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(change.title).font(.headline)
                             Text(change.detail).font(.subheadline).foregroundStyle(.secondary)
@@ -594,7 +620,68 @@ struct FlightDetailView: View {
                     }
                 }
             }
+            arrivalForecast(s)
+            recordCard(s)
+            airportConditions(s.departure.airport, conditions: depConditions, weather: nil, isDeparture: true)
         }
+    }
+
+    private func weatherCard(_ title: String, airport: AirportInfo, weather: Weather?) -> some View {
+        Card {
+            HStack(spacing: 16) {
+                Image(systemName: weather?.symbol ?? "cloud")
+                    .symbolRenderingMode(.multicolor)
+                    .font(.title3).frame(width: 30)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline)
+                    Text(weather.map { "\(Int($0.temperatureC.rounded()))°C and \($0.summary.lowercased()) in \(airport.displayCity)" }
+                         ?? "Weather for \(airport.displayCity) isn't available yet")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    /// When the plane should reach the gate, and how arrivals are going there.
+    private func arrivalForecast(_ s: FlightSnapshot) -> some View {
+        let arr = s.arrival, tz = arr.airport.timeZone
+        let delay = arr.delayMinutes ?? 0
+        let color: Color = s.status == .canceled ? .red : delay >= 15 ? .red : delay >= 5 ? .orange : .green
+        return VStack(spacing: 0) {
+            HStack(spacing: 16) {
+                Image(systemName: "airplane.arrival").font(.title3).frame(width: 30)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Arrival Forecast").font(.headline)
+                    if s.status == .canceled {
+                        Text("This flight was canceled").font(.subheadline).foregroundStyle(.red)
+                    } else {
+                        (Text(Fmt.time(arr.best, in: tz)).foregroundStyle(color).bold()
+                         + Text(" at the gate · \(punctualityLabel(arr, status: s.status).lowercased())").foregroundStyle(.secondary))
+                            .font(.subheadline)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12)
+            Divider()
+            NavigationLink(value: SearchRoute.airport(arr.airport.code)) {
+                HStack(spacing: 16) {
+                    Image(systemName: "chart.bar.fill").font(.title3).frame(width: 30)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Arrivals at \(arr.airport.code)").font(.headline)
+                        Text(delayLine(arrConditions?.arrivalMedianDelayMinutes, isDeparture: false))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.subheadline.weight(.bold)).foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 12)
+            }
+            .buttonStyle(.plain)
+        }
+        .background(Color(.secondarySystemBackground).opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color(.separator)))
     }
 
     private func airportConditions(_ airport: AirportInfo, conditions: AirportConditions?, weather: Weather?, isDeparture: Bool) -> some View {
@@ -657,6 +744,34 @@ struct FlightDetailView: View {
         let h = hours.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(abs(hours))) : String(format: "%.1f", abs(hours))
         return ("Clocks go \(hours > 0 ? "forward" : "back") \(h) hour\(abs(hours) == 1 ? "" : "s")",
                 "Landing at \(Fmt.time(arrival, in: s.arrival.airport.timeZone)) local is \(Fmt.time(arrival, in: s.departure.airport.timeZone)) in \(s.departure.airport.displayCity)")
+    }
+
+    // MARK: Updates
+
+    private func updatesCard(_ s: FlightSnapshot, now: Date) -> some View {
+        let list = flight.updates
+        return Card(title: "Updates", subtitle: flight.lastRefreshed.map { "Checked \(Fmt.relative($0, now: now))" } ?? "Not checked yet") {
+            if list.isEmpty {
+                Text("No changes yet. Gate, delay and status changes will show up here.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(Array(list.prefix(12).enumerated()), id: \.offset) { i, u in
+                        HStack(alignment: .top, spacing: 12) {
+                            Circle().fill(i == 0 ? Color.accentColor : Color(.tertiaryLabel)).frame(width: 8, height: 8).padding(.top, 6)
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack {
+                                    Text(u.title.components(separatedBy: " · ").first ?? u.title).font(.subheadline.weight(.semibold))
+                                    Spacer()
+                                    Text(Fmt.time(u.date, in: .current)).font(.caption).foregroundStyle(.secondary)
+                                }
+                                Text(u.detail).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // MARK: Notes & footer

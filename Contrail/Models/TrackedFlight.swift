@@ -29,6 +29,8 @@ final class TrackedFlight {
     var seatType: String = ""
     /// Personal, Business or Crew.
     var flightReason: String = ""
+    /// JSON list of FlightUpdate, newest first.
+    var updatesData: Data = Data()
     var notes: String = ""
     /// Came from a CSV import rather than a live search.
     var isImported: Bool = false
@@ -109,4 +111,23 @@ extension JSONDecoder {
         d.dateDecodingStrategy = .iso8601
         return d
     }()
+}
+
+/// One change seen on refresh: gate, delay, status…
+struct FlightUpdate: Codable, Hashable {
+    var date: Date
+    var title: String
+    var detail: String
+}
+
+extension TrackedFlight {
+    var updates: [FlightUpdate] {
+        (try? JSONDecoder().decode([FlightUpdate].self, from: updatesData)) ?? []
+    }
+
+    func logUpdates(_ new: [FlightUpdate]) {
+        guard !new.isEmpty else { return }
+        let list = Array((new + updates).prefix(60))
+        updatesData = (try? JSONEncoder().encode(list)) ?? updatesData
+    }
 }

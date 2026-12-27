@@ -21,6 +21,7 @@ struct AirlineEntry: Identifiable, Hashable {
     /// Official site, when known; otherwise a web search for the airline.
     var website: URL {
         if let host = Directory.websites[iata] { return URL(string: "https://www.\(host)")! }
+        if let site = AirlineContacts.forAirline(iata)?.website, let url = URL(string: site) { return url }
         let q = "\(name) official site".addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? name
         return URL(string: "https://duckduckgo.com/?q=\(q)")!
     }

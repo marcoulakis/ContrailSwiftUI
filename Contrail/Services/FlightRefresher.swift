@@ -54,7 +54,9 @@ enum FlightRefresher {
             let updated = merged(match, keeping: current)
             // Only tell the user about changes in data we already trusted.
             if flight.liveRefreshedAt != nil || provider is SimulatedFlightProvider {
-                FlightAlerts.post(FlightAlerts.changes(from: current, to: updated), flightKey: flight.key)
+                let changes = FlightAlerts.changes(from: current, to: updated)
+                flight.logUpdates(changes.map { FlightUpdate(date: .now, title: $0.title, detail: $0.body) })
+                FlightAlerts.post(changes, flightKey: flight.key)
             }
             flight.snapshot = updated
             FlightAlerts.scheduleReminders(for: flight)

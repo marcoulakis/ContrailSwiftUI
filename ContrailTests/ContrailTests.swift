@@ -433,3 +433,13 @@ final class BookingFieldsCSVTests: XCTestCase {
         XCTAssertEqual(e.notes, "")
     }
 }
+
+final class AirlineContactsTests: XCTestCase {
+    func testContactsLookup() {
+        let a3 = AirlineContacts.forAirline("a3")
+        XCTAssertEqual(a3?.instagram, "aegeanairlines")
+        XCTAssertEqual(a3?.callsign, "AEGEAN")
+        XCTAssertNil(a3?.phone)   // only a foreign office number is listed upstream
+        XCTAssertNotNil(AirlineContacts.forAirline("UA")?.phone)
+    }
+}
