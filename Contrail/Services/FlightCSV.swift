@@ -24,6 +24,8 @@ enum FlightCSV {
         var seat = ""
         var cabin = ""
         var confirmationCode = ""
+        var seatType = ""
+        var reason = ""
         var notes = ""
     }
 
@@ -60,14 +62,14 @@ enum FlightCSV {
 
     private struct Columns {
         let date, number, from, to: Int
-        let dep, arr, duration, airline, aircraft, registration, seat, flightClass, reason, note: Int?
+        let dep, arr, duration, airline, aircraft, registration, seat, seatType, flightClass, reason, note: Int?
 
         init?(_ head: [String]) {
             func i(_ name: String) -> Int? { head.firstIndex(of: name) }
             guard let date = i("date"), let number = i("flight number"), let from = i("from"), let to = i("to") else { return nil }
             self.date = date; self.number = number; self.from = from; self.to = to
             dep = i("dep time"); arr = i("arr time"); duration = i("duration"); airline = i("airline")
-            aircraft = i("aircraft"); registration = i("registration"); seat = i("seat number")
+            aircraft = i("aircraft"); registration = i("registration"); seat = i("seat number"); seatType = i("seat type")
             flightClass = i("flight class"); reason = i("flight reason"); note = i("note")
         }
     }
@@ -120,12 +122,12 @@ enum FlightCSV {
 
         var entry = Entry(snapshot: snapshot)
         entry.seat = v(c.seat)
+        entry.seatType = seatType(v(c.seatType))
         entry.cabin = cabin(v(c.flightClass))
         let (pnr, rest) = splitNote(v(c.note))
         entry.confirmationCode = pnr ?? ""
-        var notes = rest
-        if let reason = reason(v(c.reason)) { notes = notes.isEmpty ? "Reason: \(reason)" : "\(notes)\nReason: \(reason)" }
-        entry.notes = notes
+        entry.reason = reason(v(c.reason)) ?? ""
+        entry.notes = rest
         return entry
     }
 
@@ -197,11 +199,38 @@ enum FlightCSV {
 
     private static func reason(_ value: String) -> String? {
         switch value {
-        case "1": "Leisure"
+        case "1": "Personal"
         case "2": "Business"
         case "3": "Crew"
-        case "4": "Other"
         default: nil
+        }
+    }
+
+    private static func reasonCode(_ reason: String) -> String {
+        switch reason {
+        case "Personal": "1"
+        case "Business": "2"
+        case "Crew": "3"
+        default: "0"
+        }
+    }
+
+    // 1 = Window is confirmed by real exports; 2 and 3 follow the same order.
+    private static func seatType(_ value: String) -> String {
+        switch value {
+        case "1": "Window"
+        case "2": "Middle"
+        case "3": "Aisle"
+        default: ""
+        }
+    }
+
+    private static func seatTypeCode(_ type: String) -> String {
+        switch type {
+        case "Window": "1"
+        case "Middle": "2"
+        case "Aisle": "3"
+        default: "0"
         }
     }
 
@@ -247,7 +276,7 @@ enum FlightCSV {
                 duration.map(hms) ?? "",
                 airline,
                 s.aircraftModel ?? "", s.registration ?? "",
-                f.seat, "0", cabinCode(f.cabin), "0",
+                f.seat, seatTypeCode(f.seatType), cabinCode(f.cabin), reasonCode(f.flightReason),
                 note.joined(separator: " | "),
                 "", "", "", "",
             ]

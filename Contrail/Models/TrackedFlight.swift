@@ -25,6 +25,10 @@ final class TrackedFlight {
     var seat: String = ""
     var cabin: String = ""
     var confirmationCode: String = ""
+    /// Aisle, Middle, Window, Pilot, Captain or Jumpseat.
+    var seatType: String = ""
+    /// Personal, Business or Crew.
+    var flightReason: String = ""
     var notes: String = ""
     /// Came from a CSV import rather than a live search.
     var isImported: Bool = false

@@ -110,6 +110,8 @@ enum FlightImporter {
             flight.seat = entry.seat
             flight.cabin = entry.cabin
             flight.confirmationCode = entry.confirmationCode
+            flight.seatType = entry.seatType
+            flight.flightReason = entry.reason
             flight.notes = entry.notes
             flight.isImported = true
             context.insert(flight)

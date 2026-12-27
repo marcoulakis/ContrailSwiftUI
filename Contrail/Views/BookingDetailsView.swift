@@ -1,0 +1,203 @@
+//
+//  BookingDetailsView.swift
+//  Contrail
+//
+//  Booking code, seat, seat type, class and reason for one flight.
+//
+
+import SwiftUI
+import UIKit
+
+enum BookingOptions {
+    static let seatTypes: [(String, String)] = [
+        ("Aisle", "figure.walk"), ("Middle", "person.3.fill"), ("Window", "window.vertical.closed"),
+        ("Pilot", "airplane.circle.fill"), ("Captain", "star.circle.fill"), ("Jumpseat", "chair.fill"),
+    ]
+    /// Stored value, label, symbol.
+    static let cabins: [(String, String, String)] = [
+        ("Economy", "Economy", "e.circle.fill"), ("Premium Economy", "Premium Economy", "plus.circle.fill"),
+        ("Business", "Business", "b.circle.fill"), ("First", "First Class", "f.circle.fill"),
+        ("Private", "Private", "crown.fill"),
+    ]
+    static let reasons: [(String, String)] = [
+        ("Personal", "beach.umbrella.fill"), ("Business", "briefcase.fill"), ("Crew", "c.circle.fill"),
+    ]
+}
+
+struct BookingDetailsView: View {
+    @Bindable var flight: TrackedFlight
+    var focusSeat = false
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var focus: Field?
+
+    private enum Field { case code, seat }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 26) {
+                    section("Booking Code") {
+                        InputRow(symbol: "ticket.fill") {
+                            TextField("ABC123", text: upper($flight.confirmationCode))
+                                .focused($focus, equals: .code)
+                                .submitLabel(.next)
+                                .onSubmit { focus = .seat }
+                            if flight.confirmationCode.isEmpty {
+                                Button("PASTE") { paste() }
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundStyle(.primary)
+                                    .padding(.horizontal, 12).padding(.vertical, 6)
+                                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10))
+                            }
+                        }
+                    }
+
+                    section("Seat") {
+                        InputRow(symbol: "carseat.right.fill") {
+                            TextField("Seat", text: upper($flight.seat))
+                                .focused($focus, equals: .seat)
+                                .submitLabel(.done)
+                        }
+                        ChipFlow {
+                            ForEach(BookingOptions.seatTypes, id: \.0) { value, symbol in
+                                Chip(title: value, symbol: symbol, selected: flight.seatType == value) {
+                                    flight.seatType = flight.seatType == value ? "" : value
+                                }
+                            }
+                        }
+                    }
+
+                    section("Class") {
+                        ChipFlow {
+                            ForEach(BookingOptions.cabins, id: \.0) { value, label, symbol in
+                                Chip(title: label, symbol: symbol, selected: flight.cabin == value) {
+                                    flight.cabin = flight.cabin == value ? "" : value
+                                }
+                            }
+                        }
+                    }
+
+                    section("Reason") {
+                        ChipFlow {
+                            ForEach(BookingOptions.reasons, id: \.0) { value, symbol in
+                                Chip(title: value, symbol: symbol, selected: flight.flightReason == value) {
+                                    flight.flightReason = flight.flightReason == value ? "" : value
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle("Booking Details")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.fontWeight(.semibold) }
+            }
+            .onAppear { focus = focusSeat ? .seat : (flight.confirmationCode.isEmpty ? .code : nil) }
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func section<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.headline)
+            content()
+        }
+    }
+
+    private func paste() {
+        guard let p = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !p.isEmpty, p.count <= 12 else { return }
+        flight.confirmationCode = p.uppercased()
+        focus = .seat
+    }
+
+    private func upper(_ binding: Binding<String>) -> Binding<String> {
+        Binding(get: { binding.wrappedValue },
+                set: { binding.wrappedValue = $0.uppercased().replacingOccurrences(of: " ", with: "") })
+    }
+}
+
+private struct InputRow<Content: View>: View {
+    let symbol: String
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 24)
+            content
+        }
+        .font(.title3)
+        .textInputAutocapitalization(.characters)
+        .autocorrectionDisabled()
+        .padding(.horizontal, 18)
+        .frame(minHeight: 56)
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 18))
+    }
+}
+
+private struct Chip: View {
+    let title: String
+    let symbol: String
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(.body.weight(selected ? .semibold : .regular))
+                .padding(.horizontal, 14).padding(.vertical, 10)
+                .foregroundStyle(selected ? Color(.systemBackground) : .primary)
+                .background(selected ? Color.primary : .clear, in: Capsule())
+                .overlay(Capsule().strokeBorder(Color(.separator), lineWidth: selected ? 0 : 1.5))
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: selected)
+    }
+}
+
+/// Wraps chips onto as many lines as needed.
+struct ChipFlow: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(subviews, width: proposal.width ?? .infinity)
+        return CGSize(width: proposal.width ?? rows.map(\.width).max() ?? 0,
+                      height: rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(subviews, width: bounds.width) {
+            var x = bounds.minX
+            for i in row.items {
+                let size = subviews[i].sizeThatFits(.unspecified)
+                subviews[i].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row { var items: [Int] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> [Row] {
+        var rows: [Row] = [Row()]
+        for i in subviews.indices {
+            let size = subviews[i].sizeThatFits(.unspecified)
+            let extra = rows[rows.count - 1].items.isEmpty ? size.width : size.width + spacing
+            if rows[rows.count - 1].width + extra > width, !rows[rows.count - 1].items.isEmpty {
+                rows.append(Row())
+            }
+            let r = rows.count - 1
+            rows[r].width += rows[r].items.isEmpty ? size.width : size.width + spacing
+            rows[r].height = max(rows[r].height, size.height)
+            rows[r].items.append(i)
+        }
+        return rows
+    }
+}

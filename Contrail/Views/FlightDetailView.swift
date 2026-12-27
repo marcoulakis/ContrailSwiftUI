@@ -21,7 +21,6 @@ struct FlightDetailView: View {
     @State private var isRefreshing = false
     @State private var confirmingDelete = false
     @State private var editingField: EditField?
-    @State private var draft = ""
     @State private var planningLeave = false
 
     @State private var aircraft: AircraftDetails?
@@ -67,16 +66,8 @@ struct FlightDetailView: View {
         .toolbar(.hidden, for: .navigationBar)
         .refreshable { await refresh(); await loadInsights() }
         .sheet(isPresented: $planningLeave) { LeavePlannerView(snapshot: s, flightKey: flight.key) }
-        .alert(editingField == .booking ? "Confirmation Code" : "Seat", isPresented: Binding(
-            get: { editingField != nil }, set: { if !$0 { editingField = nil } })) {
-            TextField(editingField == .booking ? "ABC123" : "12A", text: $draft)
-                .textInputAutocapitalization(.characters)
-                .autocorrectionDisabled()
-            Button("Save") {
-                let v = draft.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-                if editingField == .booking { flight.confirmationCode = v } else { flight.seat = v }
-            }
-            Button("Cancel", role: .cancel) {}
+        .sheet(item: $editingField) { field in
+            BookingDetailsView(flight: flight, focusSeat: field == .seat)
         }
         .confirmationDialog("Remove \(FlightNumber.display(s.number))?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Remove Flight", role: .destructive) {
@@ -286,7 +277,7 @@ struct FlightDetailView: View {
 
     private var bookingCards: some View {
         HStack(alignment: .top, spacing: 14) {
-            Button { draft = flight.confirmationCode; editingField = .booking } label: {
+            Button { editingField = .booking } label: {
                 Card(padding: 18) {
                     HStack {
                         Image(systemName: "ticket.fill").font(.title3)
@@ -310,12 +301,13 @@ struct FlightDetailView: View {
                     }
                 }
             }
-            Button { draft = flight.seat; editingField = .seat } label: {
+            Button { editingField = .seat } label: {
                 Card(padding: 18) {
                     Image(systemName: "carseat.right.fill").font(.title3).frame(height: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Seat").font(.headline)
-                        Text(flight.seat.isEmpty ? "Tap to add" : [flight.seat, flight.cabin].filter { !$0.isEmpty }.joined(separator: " · "))
+                        Text(flight.seat.isEmpty && flight.seatType.isEmpty ? "Tap to add"
+                             : [flight.seat, flight.seatType, flight.cabin == "First" ? "First Class" : flight.cabin].filter { !$0.isEmpty }.joined(separator: " · "))
                             .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
                     }
                 }

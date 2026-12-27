@@ -418,3 +418,18 @@ final class LiveActivityPhaseTests: XCTestCase {
         XCTAssertEqual(LiveActivities.contentState(for: s, now: dep.addingTimeInterval(4 * 3600)).phase, .landed)
     }
 }
+
+final class BookingFieldsCSVTests: XCTestCase {
+    func testSeatTypeAndReasonRoundTrip() throws {
+        let csv = """
+        Date,Flight number,From,To,Dep time,Arr time,Duration,Airline,Aircraft,Registration,Seat number,Seat type,Flight class,Flight reason,Note,Dep_id,Arr_id,Airline_id,Aircraft_id
+        2026-03-01,IB3166,Madrid (MAD),Athens (ATH),10:00:00,14:30:00,03:30:00,Iberia (IB),,,28A,1,1,2,PNR: ABC123,,,,
+        """
+        let e = try XCTUnwrap(FlightCSV.parse(csv).entries.first)
+        XCTAssertEqual(e.seat, "28A")
+        XCTAssertEqual(e.seatType, "Window")
+        XCTAssertEqual(e.reason, "Business")
+        XCTAssertEqual(e.confirmationCode, "ABC123")
+        XCTAssertEqual(e.notes, "")
+    }
+}
