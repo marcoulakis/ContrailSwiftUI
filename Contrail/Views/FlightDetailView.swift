@@ -66,7 +66,7 @@ struct FlightDetailView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .refreshable { await refresh(); await loadInsights() }
-        .sheet(isPresented: $planningLeave) { LeavePlannerView(snapshot: s) }
+        .sheet(isPresented: $planningLeave) { LeavePlannerView(snapshot: s, flightKey: flight.key) }
         .alert(editingField == .booking ? "Confirmation Code" : "Seat", isPresented: Binding(
             get: { editingField != nil }, set: { if !$0 { editingField = nil } })) {
             TextField(editingField == .booking ? "ABC123" : "12A", text: $draft)
@@ -81,6 +81,7 @@ struct FlightDetailView: View {
         .confirmationDialog("Remove \(FlightNumber.display(s.number))?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Remove Flight", role: .destructive) {
                 dismiss()
+                FlightAlerts.cancelReminders(for: flight.key)
                 context.delete(flight)
             }
         }

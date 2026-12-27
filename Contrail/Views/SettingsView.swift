@@ -99,6 +99,8 @@ struct SettingsView: View {
                     Text("On-time record, your plane's age and inbound flight. Purchases aren't set up yet, so this switch unlocks Pro for testing.")
                 }
 
+                AlertSettingsSection()
+
                 Section("Units") {
                     Picker("Distance", selection: $units) {
                         ForEach(DistanceUnit.allCases) { Text($0.label).tag($0) }

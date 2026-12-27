@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		C0000000000000000000F013 /* ContrailWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C0000000000000000000F003 /* ContrailWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		C0000000000000000000E001 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -14,11 +18,33 @@
 			remoteGlobalIDString = C0000000000000000000B001;
 			remoteInfo = Contrail;
 		};
+		C0000000000000000000E003 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C0000000000000000000A001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C0000000000000000000B003;
+			remoteInfo = ContrailWidgets;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		C0000000000000000000C013 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				C0000000000000000000F013 /* ContrailWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		C0000000000000000000F001 /* Contrail.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Contrail.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0000000000000000000F002 /* ContrailTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ContrailTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0000000000000000000F003 /* ContrailWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ContrailWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -30,6 +56,16 @@
 		C0000000000000000000D002 /* ContrailTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = ContrailTests;
+			sourceTree = "<group>";
+		};
+		C0000000000000000000D003 /* ContrailWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ContrailWidgets;
+			sourceTree = "<group>";
+		};
+		C0000000000000000000D004 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -49,6 +85,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0000000000000000000C031 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -57,6 +100,8 @@
 			children = (
 				C0000000000000000000D001 /* Contrail */,
 				C0000000000000000000D002 /* ContrailTests */,
+				C0000000000000000000D003 /* ContrailWidgets */,
+				C0000000000000000000D004 /* Shared */,
 				C0000000000000000000A003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -66,6 +111,7 @@
 			children = (
 				C0000000000000000000F001 /* Contrail.app */,
 				C0000000000000000000F002 /* ContrailTests.xctest */,
+				C0000000000000000000F003 /* ContrailWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -80,13 +126,16 @@
 				C0000000000000000000C010 /* Sources */,
 				C0000000000000000000C011 /* Frameworks */,
 				C0000000000000000000C012 /* Resources */,
+				C0000000000000000000C013 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				C0000000000000000000E004 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				C0000000000000000000D001 /* Contrail */,
+				C0000000000000000000D004 /* Shared */,
 			);
 			name = Contrail;
 			productName = Contrail;
@@ -114,6 +163,27 @@
 			productReference = C0000000000000000000F002 /* ContrailTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		C0000000000000000000B003 /* ContrailWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0000000000000000000930 /* Build configuration list for PBXNativeTarget "ContrailWidgets" */;
+			buildPhases = (
+				C0000000000000000000C030 /* Sources */,
+				C0000000000000000000C031 /* Frameworks */,
+				C0000000000000000000C032 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C0000000000000000000D003 /* ContrailWidgets */,
+				C0000000000000000000D004 /* Shared */,
+			);
+			name = ContrailWidgets;
+			productName = ContrailWidgets;
+			productReference = C0000000000000000000F003 /* ContrailWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -130,6 +200,9 @@
 					C0000000000000000000B002 = {
 						CreatedOnToolsVersion = 16.0;
 						TestTargetID = C0000000000000000000B001;
+					};
+					C0000000000000000000B003 = {
+						CreatedOnToolsVersion = 16.0;
 					};
 				};
 			};
@@ -149,6 +222,7 @@
 			targets = (
 				C0000000000000000000B001 /* Contrail */,
 				C0000000000000000000B002 /* ContrailTests */,
+				C0000000000000000000B003 /* ContrailWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -162,6 +236,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		C0000000000000000000C022 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0000000000000000000C032 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -185,6 +266,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0000000000000000000C030 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -192,6 +280,11 @@
 			isa = PBXTargetDependency;
 			target = C0000000000000000000B001 /* Contrail */;
 			targetProxy = C0000000000000000000E001 /* PBXContainerItemProxy */;
+		};
+		C0000000000000000000E004 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C0000000000000000000B003 /* ContrailWidgets */;
+			targetProxy = C0000000000000000000E003 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -256,6 +349,7 @@
 				DEVELOPMENT_TEAM = 98STC87KKK;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Contrail-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Contrail;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.travel";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Contrail looks for flight numbers in your calendar events so you can add those flights.";
@@ -292,6 +386,7 @@
 				DEVELOPMENT_TEAM = 98STC87KKK;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Contrail-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Contrail;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.travel";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Contrail looks for flight numbers in your calendar events so you can add those flights.";
@@ -353,6 +448,64 @@
 			};
 			name = Release;
 		};
+		C0000000000000000000931 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 98STC87KKK;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "ContrailWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Contrail;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.marcoulakis.contrail.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		C0000000000000000000932 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 98STC87KKK;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "ContrailWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Contrail;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.marcoulakis.contrail.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -379,6 +532,15 @@
 			buildConfigurations = (
 				C0000000000000000000921 /* Debug */,
 				C0000000000000000000922 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C0000000000000000000930 /* Build configuration list for PBXNativeTarget "ContrailWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0000000000000000000931 /* Debug */,
+				C0000000000000000000932 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

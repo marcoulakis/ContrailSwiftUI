@@ -48,7 +48,13 @@ enum FlightRefresher {
                 flight.lastRefreshed = .now
                 return false
             }
-            flight.snapshot = merged(match, keeping: current)
+            let updated = merged(match, keeping: current)
+            // Only tell the user about changes in data we already trusted.
+            if flight.liveRefreshedAt != nil || provider is SimulatedFlightProvider {
+                FlightAlerts.post(FlightAlerts.changes(from: current, to: updated), flightKey: flight.key)
+            }
+            flight.snapshot = updated
+            FlightAlerts.scheduleReminders(for: flight)
             flight.lastRefreshed = .now
             flight.lastRefreshError = nil
             if !(provider is SimulatedFlightProvider) { flight.liveRefreshedAt = .now }
@@ -67,6 +73,7 @@ enum FlightRefresher {
         for flight in flights where force ? !flight.isPast() : needsRefresh(flight, providerIsLive: live) {
             await refresh(flight, using: provider)
         }
+        await LiveActivities.sync(flights)
     }
 
     /// Providers sometimes drop fields they sent before (the plane, gates).

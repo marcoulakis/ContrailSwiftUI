@@ -360,3 +360,44 @@ final class RefreshMergeTests: XCTestCase {
         XCTAssertEqual(m.status, .boarding)
     }
 }
+
+final class AlertTests: XCTestCase {
+    private func flight() -> FlightSnapshot {
+        var s = FlightSnapshot(number: "A3 701", airline: AirlineInfo(name: "Aegean", iata: "A3"), status: .scheduled,
+                               departure: FlightEndpoint(airport: AirportInfo(iata: "MAD", name: "Madrid", city: "Madrid", timeZoneID: "Europe/Madrid"),
+                                                         scheduled: Date(timeIntervalSince1970: 1_800_000_000)),
+                               arrival: FlightEndpoint(airport: AirportInfo(iata: "ATH", name: "Athens", city: "Athens", timeZoneID: "Europe/Athens")))
+        s.departure.terminal = "1"
+        return s
+    }
+
+    func testGateChangeAndDelay() {
+        var old = flight(); old.departure.gate = "E60"
+        var new = old
+        new.departure.gate = "E69"
+        new.departure.revised = old.departure.scheduled!.addingTimeInterval(25 * 60)
+        let c = FlightAlerts.changes(from: old, to: new)
+        XCTAssertTrue(c.contains { $0.title.hasPrefix("Gate change") && $0.body.contains("E69") && $0.body.contains("was E60") })
+        XCTAssertTrue(c.contains { $0.title.contains("delayed 25m") })
+    }
+
+    func testNoAlertWhenNothingChanged() {
+        XCTAssertTrue(FlightAlerts.changes(from: flight(), to: flight()).isEmpty)
+    }
+
+    func testCanceled() {
+        var new = flight(); new.status = .canceled
+        XCTAssertEqual(FlightAlerts.changes(from: flight(), to: new).first?.title, "A3 701 canceled")
+    }
+
+    @MainActor
+    func testLiveActivityPhases() {
+        var s = flight()
+        let now = s.departure.scheduled!.addingTimeInterval(-3600)
+        XCTAssertEqual(LiveActivities.contentState(for: s, now: now).phase, .beforeDeparture)
+        s.status = .boarding
+        XCTAssertEqual(LiveActivities.contentState(for: s, now: now).phase, .boarding)
+        s.status = .arrived
+        XCTAssertEqual(LiveActivities.contentState(for: s, now: now).progress, 1)
+    }
+}

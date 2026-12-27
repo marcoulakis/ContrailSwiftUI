@@ -39,7 +39,11 @@ struct RootView: View {
             .onAppear(perform: applyDebugArguments)
             #endif
             .task(id: scenePhase) {
+                if scenePhase == .background { ContrailApp.scheduleBackgroundRefresh() }
                 guard scenePhase == .active else { return }
+                if !flights.isEmpty { await FlightAlerts.requestPermission() }
+                await LiveActivities.sync(flights)
+                for f in flights where !f.isPast() { FlightAlerts.scheduleReminders(for: f) }
                 while !Task.isCancelled {
                     await FlightRefresher.refreshAll(flights)
                     try? await Task.sleep(for: .seconds(30))

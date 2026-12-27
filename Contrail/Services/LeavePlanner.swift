@@ -25,6 +25,7 @@ final class LeavePlanner: NSObject, CLLocationManagerDelegate {
     var travel: TimeInterval?
     var status: String?
     var isWorking = false
+    var flightKey: String?
     var authorization: CLAuthorizationStatus
 
     private let manager = CLLocationManager()
@@ -65,6 +66,7 @@ final class LeavePlanner: NSObject, CLLocationManagerDelegate {
             let eta = try await MKDirections(request: request).calculateETA()
             travel = eta.expectedTravelTime
             status = nil
+            if let key = flightKey { UserDefaults.standard.set(eta.expectedTravelTime, forKey: "leave.travel.\(key)") }
         } catch {
             travel = nil
             status = "No \(mode.label.lowercased()) route found."

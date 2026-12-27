@@ -10,12 +10,14 @@ import SwiftUI
 
 struct LeavePlannerView: View {
     let snapshot: FlightSnapshot
+    var flightKey: String?
     @Environment(\.dismiss) private var dismiss
     @State private var planner = LeavePlanner()
     @State private var buffer: TimeInterval
 
-    init(snapshot: FlightSnapshot) {
+    init(snapshot: FlightSnapshot, flightKey: String? = nil) {
         self.snapshot = snapshot
+        self.flightKey = flightKey
         _buffer = State(initialValue: LeavePlanner.suggestedBuffer(snapshot).0)
     }
 
@@ -85,6 +87,7 @@ struct LeavePlannerView: View {
 
     private func estimate() async {
         guard let arriveBy else { return }
+        planner.flightKey = flightKey
         await planner.estimate(to: snapshot.departure.airport, arriving: arriveBy)
     }
 

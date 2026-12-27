@@ -1,0 +1,210 @@
+//
+//  FlightLiveActivity.swift
+//  ContrailWidgets
+//
+//  Lock Screen and Dynamic Island presentation of a tracked flight.
+//
+
+import ActivityKit
+import WidgetKit
+import SwiftUI
+
+struct FlightLiveActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: FlightActivityAttributes.self) { context in
+            LockScreenFlightView(attributes: context.attributes, state: context.state)
+                .activityBackgroundTint(Color.black.opacity(0.82))
+                .activitySystemActionForegroundColor(.white)
+                .widgetURL(URL(string: "contrail://flight/\(context.attributes.flightKey.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")"))
+        } dynamicIsland: { context in
+            let a = context.attributes, s = context.state
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(a.originCode).font(.title3.weight(.bold))
+                        Text(FlightActivityAttributes.time(s.departureTime, a.originTimeZone))
+                            .font(.caption.weight(.semibold)).foregroundStyle(tone(s.departureDelayMinutes, s))
+                    }
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(a.destinationCode).font(.title3.weight(.bold))
+                        Text(FlightActivityAttributes.time(s.arrivalTime, a.destinationTimeZone))
+                            .font(.caption.weight(.semibold)).foregroundStyle(tone(s.arrivalDelayMinutes, s))
+                    }
+                }
+                DynamicIslandExpandedRegion(.center) {
+                    Text(a.flightNumber).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    VStack(spacing: 6) {
+                        RouteTrack(progress: s.progress, color: tone(s.arrivalDelayMinutes, s))
+                        HStack {
+                            Countdown(state: s)
+                            Spacer()
+                            if let gate = s.departureGate, s.phase == .beforeDeparture || s.phase == .boarding {
+                                GatePill(text: gate)
+                            } else if let belt = s.baggageBelt, s.phase == .landed {
+                                GatePill(text: belt, symbol: "suitcase.rolling.fill")
+                            }
+                        }
+                    }
+                }
+            } compactLeading: {
+                HStack(spacing: 3) {
+                    Image(systemName: s.phase == .inAir ? "airplane" : "airplane.departure")
+                    Text(s.phase == .inAir ? a.destinationCode : a.originCode).font(.caption.weight(.bold))
+                }
+                .foregroundStyle(tone(s.departureDelayMinutes, s))
+            } compactTrailing: {
+                if let target = s.countdownTarget, target > .now {
+                    Text(timerInterval: Date.now...target, countsDown: true)
+                        .monospacedDigit()
+                        .font(.caption.weight(.semibold))
+                        .frame(maxWidth: 52)
+                } else {
+                    Text(s.departureGate ?? "—").font(.caption.weight(.bold))
+                }
+            } minimal: {
+                Image(systemName: "airplane").foregroundStyle(tone(s.arrivalDelayMinutes, s))
+            }
+            .keylineTint(tone(s.arrivalDelayMinutes, s))
+        }
+    }
+}
+
+private func tone(_ minutes: Int?, _ s: FlightActivityAttributes.ContentState) -> Color {
+    if s.phase == .canceled || s.phase == .diverted { return .red }
+    switch FlightActivityAttributes.severity(minutes) {
+    case 2: return .red
+    case 1: return .orange
+    default: return .green
+    }
+}
+
+struct LockScreenFlightView: View {
+    let attributes: FlightActivityAttributes
+    let state: FlightActivityAttributes.ContentState
+
+    var body: some View {
+        let a = attributes, s = state
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Text(a.airlineCode)
+                    .font(.caption2.weight(.heavy))
+                    .padding(.horizontal, 6).padding(.vertical, 3)
+                    .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 5))
+                Text(a.flightNumber).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                Spacer()
+                Text(statusWord(s))
+                    .font(.caption.weight(.bold))
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(tone(s.arrivalDelayMinutes, s).opacity(0.22), in: Capsule())
+                    .foregroundStyle(tone(s.arrivalDelayMinutes, s))
+            }
+
+            HStack(alignment: .bottom) {
+                endpoint(a.originCode, FlightActivityAttributes.time(s.departureTime, a.originTimeZone),
+                         FlightActivityAttributes.punctuality(s.departureDelayMinutes), tone(s.departureDelayMinutes, s), .leading)
+                RouteTrack(progress: s.progress, color: tone(s.arrivalDelayMinutes, s))
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 22)
+                endpoint(a.destinationCode, FlightActivityAttributes.time(s.arrivalTime, a.destinationTimeZone),
+                         FlightActivityAttributes.punctuality(s.arrivalDelayMinutes), tone(s.arrivalDelayMinutes, s), .trailing)
+            }
+
+            Divider().overlay(.white.opacity(0.15))
+
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Countdown(state: s).font(.title3.weight(.bold))
+                    Text(s.headline).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer()
+                if s.phase == .landed, let belt = s.baggageBelt {
+                    GatePill(text: belt, symbol: "suitcase.rolling.fill")
+                } else if s.phase == .beforeDeparture || s.phase == .boarding, let gate = s.departureGate {
+                    GatePill(text: gate)
+                } else if let gate = s.arrivalGate, s.phase == .inAir || s.phase == .taxiing {
+                    GatePill(text: gate, symbol: "arrow.down.right")
+                }
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(16)
+    }
+
+    private func endpoint(_ code: String, _ time: String, _ note: String, _ color: Color, _ alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 1) {
+            Text(code).font(.title2.weight(.heavy))
+            Text(time).font(.headline).monospacedDigit().foregroundStyle(color)
+            Text(note).font(.caption2.weight(.medium)).foregroundStyle(color.opacity(0.85))
+        }
+    }
+
+    private func statusWord(_ s: FlightActivityAttributes.ContentState) -> String {
+        switch s.phase {
+        case .beforeDeparture: FlightActivityAttributes.severity(s.departureDelayMinutes) > 0 ? "Delayed" : "On schedule"
+        case .boarding: "Boarding"
+        case .taxiing: "Taxiing"
+        case .inAir: "In the air"
+        case .landed: "Landed"
+        case .canceled: "Canceled"
+        case .diverted: "Diverted"
+        }
+    }
+}
+
+/// "1:42:10 to arrival", ticking without updates.
+struct Countdown: View {
+    let state: FlightActivityAttributes.ContentState
+
+    var body: some View {
+        if let target = state.countdownTarget, target > .now {
+            HStack(spacing: 4) {
+                Text(timerInterval: Date.now...target, countsDown: true).monospacedDigit()
+                Text(state.countdownLabel).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+            }
+        } else {
+            Text(state.countdownLabel.capitalized)
+        }
+    }
+}
+
+/// Dotted route with a plane at the current progress.
+struct RouteTrack: View {
+    let progress: Double
+    let color: Color
+
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width
+            let x = max(8, min(w - 8, w * progress))
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.18)).frame(height: 3)
+                Capsule().fill(color).frame(width: x, height: 3)
+                Image(systemName: "airplane")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.white)
+                    .position(x: x, y: g.size.height / 2)
+            }
+            .frame(height: g.size.height)
+        }
+        .frame(height: 16)
+    }
+}
+
+struct GatePill: View {
+    let text: String
+    var symbol = "figure.walk"
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: symbol).font(.caption.weight(.heavy))
+            Text(text).font(.headline.weight(.bold)).monospacedDigit()
+        }
+        .foregroundStyle(.black)
+        .padding(.horizontal, 10).padding(.vertical, 4)
+        .background(Color.yellow, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+}

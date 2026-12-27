@@ -5,6 +5,8 @@
 
 import SwiftUI
 import SwiftData
+import BackgroundTasks
+import UserNotifications
 
 @main
 struct ContrailApp: App {
@@ -25,12 +27,43 @@ struct ContrailApp: App {
         #endif
     }
 
+    static let refreshTaskID = "com.marcoulakis.contrail.refresh"
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(appState)
+                .onAppear { delegate.appState = appState }
+                .onOpenURL { url in
+                    // contrail://flight/<key> from the Live Activity.
+                    guard url.scheme == "contrail", url.host() == "flight",
+                          let key = url.pathComponents.dropFirst().first?.removingPercentEncoding else { return }
+                    appState.open(key)
+                }
         }
         .modelContainer(container)
+        .backgroundTask(.appRefresh(Self.refreshTaskID)) {
+            await Self.backgroundRefresh(container)
+        }
+    }
+
+    /// Ask iOS to wake us soon; it decides when (usually 15+ minutes).
+    static func scheduleBackgroundRefresh() {
+        let request = BGAppRefreshTaskRequest(identifier: refreshTaskID)
+        request.earliestBeginDate = .now.addingTimeInterval(15 * 60)
+        try? BGTaskScheduler.shared.submit(request)
+    }
+
+    @MainActor
+    static func backgroundRefresh(_ container: ModelContainer) async {
+        scheduleBackgroundRefresh()
+        let context = container.mainContext
+        let flights = (try? context.fetch(FetchDescriptor<TrackedFlight>())) ?? []
+        // Only flights within a day matter in the background.
+        let soon = flights.filter { !$0.isPast() && $0.departureDate.timeIntervalSinceNow < 24 * 3600 }
+        await FlightRefresher.refreshAll(soon)
+        try? context.save()
     }
 
     #if DEBUG
@@ -44,6 +77,28 @@ struct ContrailApp: App {
         PreviewData.insertSampleHistory(into: context)
     }
     #endif
+}
+
+/// Shows notifications while the app is open and opens the flight on tap.
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    var appState: AppState?
+
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        ContrailApp.scheduleBackgroundRefresh()
+        return true
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
+    }
+
+    @MainActor
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        if let key = response.notification.request.content.userInfo["flightKey"] as? String {
+            appState?.open(key)
+        }
+    }
 }
 
 /// UI state shared across tabs.
