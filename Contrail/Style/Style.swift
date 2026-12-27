@@ -122,3 +122,29 @@ extension View {
         }
     }
 }
+
+/// The sheet's background everywhere: solid black in dark mode (like the main
+/// sheet), the system background in light mode.
+struct ContrailBackground: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content.background {
+            (colorScheme == .dark ? Color.black : Color(.systemBackground)).ignoresSafeArea()
+        }
+    }
+}
+
+/// Same color for sheets presented on top (booking details, leave planner…).
+struct ContrailSheetBackground: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        if colorScheme == .dark { content.presentationBackground(Color.black) } else { content }
+    }
+}
+
+extension View {
+    func contrailBackground() -> some View { modifier(ContrailBackground()) }
+    func contrailSheetBackground() -> some View { modifier(ContrailSheetBackground()) }
+}

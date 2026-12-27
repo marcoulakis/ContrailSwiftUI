@@ -63,12 +63,13 @@ struct FlightDetailView: View {
                 .padding(.bottom, 30)
             }
             .safeAreaInset(edge: .top, spacing: 0) { header(s) }
+            .contrailBackground()
         }
         .toolbar(.hidden, for: .navigationBar)
         .refreshable { await refresh(); await loadInsights() }
-        .sheet(isPresented: $planningLeave) { LeavePlannerView(snapshot: s, flightKey: flight.key) }
+        .sheet(isPresented: $planningLeave) { LeavePlannerView(snapshot: s, flightKey: flight.key).contrailSheetBackground() }
         .sheet(item: $editingField) { field in
-            BookingDetailsView(flight: flight, focusSeat: field == .seat)
+            BookingDetailsView(flight: flight, focusSeat: field == .seat).contrailSheetBackground()
         }
         .confirmationDialog("Remove \(FlightNumber.display(s.number))?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Remove Flight", role: .destructive) {
@@ -152,7 +153,7 @@ struct FlightDetailView: View {
         .padding(.horizontal, 22)
         .padding(.top, 20)
         .padding(.bottom, 16)
-        .background(.bar)
+        .contrailBackground()
         .overlay(alignment: .bottom) { Divider() }
     }
 
