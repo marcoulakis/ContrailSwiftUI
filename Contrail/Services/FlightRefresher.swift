@@ -28,6 +28,8 @@ enum FlightRefresher {
 
     static func needsRefresh(_ flight: TrackedFlight, providerIsLive: Bool, now: Date = .now) -> Bool {
         guard let interval = refreshInterval(for: flight, providerIsLive: providerIsLive, now: now) else { return false }
+        // Imported or simulated flights get live data as soon as a live source is on.
+        if providerIsLive && flight.liveRefreshedAt == nil { return true }
         guard let last = flight.lastRefreshed else { return true }
         return now.timeIntervalSince(last) >= interval
     }
@@ -46,9 +48,10 @@ enum FlightRefresher {
                 flight.lastRefreshed = .now
                 return false
             }
-            flight.snapshot = match
+            flight.snapshot = merged(match, keeping: current)
             flight.lastRefreshed = .now
             flight.lastRefreshError = nil
+            if !(provider is SimulatedFlightProvider) { flight.liveRefreshedAt = .now }
             return true
         } catch {
             flight.lastRefreshError = error.localizedDescription
@@ -64,6 +67,23 @@ enum FlightRefresher {
         for flight in flights where force ? !flight.isPast() : needsRefresh(flight, providerIsLive: live) {
             await refresh(flight, using: provider)
         }
+    }
+
+    /// Providers sometimes drop fields they sent before (the plane, gates).
+    /// Keep what we already knew when the new data is silent about it.
+    nonisolated static func merged(_ new: FlightSnapshot, keeping old: FlightSnapshot) -> FlightSnapshot {
+        var s = new
+        let sameLeg = new.departure.airport.code == old.departure.airport.code
+        guard sameLeg else { return s }
+        if s.registration == nil { s.registration = old.registration }
+        if s.aircraftModel == nil { s.aircraftModel = old.aircraftModel }
+        if s.callSign == nil { s.callSign = old.callSign }
+        if s.departure.terminal == nil { s.departure.terminal = old.departure.terminal }
+        if s.departure.gate == nil { s.departure.gate = old.departure.gate }
+        if s.arrival.terminal == nil { s.arrival.terminal = old.arrival.terminal }
+        if s.arrival.gate == nil { s.arrival.gate = old.arrival.gate }
+        if s.arrival.baggageBelt == nil { s.arrival.baggageBelt = old.arrival.baggageBelt }
+        return s
     }
 
     /// The same leg among a provider's results: same departure airport, nearest schedule.

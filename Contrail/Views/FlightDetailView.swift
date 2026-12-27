@@ -528,7 +528,7 @@ struct FlightDetailView: View {
                 if let inbound {
                     inboundTimeline(s, inbound)
                 } else {
-                    insightPlaceholder(s.registration == nil ? "The airline hasn't assigned a plane yet." : "No earlier flight today for this plane.")
+                    insightPlaceholder(planeMessage(s))
                 }
             }
         }
@@ -677,6 +677,13 @@ struct FlightDetailView: View {
         }
         .font(.footnote)
         .foregroundStyle(.secondary)
+    }
+
+    private func planeMessage(_ s: FlightSnapshot) -> String {
+        if flight.liveRefreshedAt == nil { return "Pull down to load live data for this flight." }
+        if s.registration == nil { return "\(ProviderFactory.current().displayName) hasn't reported which plane flies this yet. Pull down to check again." }
+        if s.status.isFinal { return "This flight has landed." }
+        return "No earlier flight today for this plane."
     }
 
     private func insightPlaceholder(_ text: String) -> some View {

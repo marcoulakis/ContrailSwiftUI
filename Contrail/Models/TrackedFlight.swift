@@ -28,6 +28,8 @@ final class TrackedFlight {
     var notes: String = ""
     /// Came from a CSV import rather than a live search.
     var isImported: Bool = false
+    /// Last successful update from a live provider (nil: never had live data).
+    var liveRefreshedAt: Date?
 
     init(snapshot: FlightSnapshot) {
         key = snapshot.id

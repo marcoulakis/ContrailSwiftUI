@@ -342,3 +342,21 @@ final class AddFlightTests: XCTestCase {
         XCTAssertEqual(CalendarImporter.flightNumbers(in: "Meeting room AB 12"), [])
     }
 }
+
+final class RefreshMergeTests: XCTestCase {
+    func testKeepsPlaneWhenUpdateOmitsIt() {
+        let ap = AirportInfo(iata: "MAD", name: "Madrid")
+        var old = FlightSnapshot(number: "A3 701", airline: AirlineInfo(name: "Aegean", iata: "A3"), status: .scheduled,
+                                 departure: FlightEndpoint(airport: ap), arrival: FlightEndpoint(airport: AirportInfo(iata: "ATH", name: "Athens")))
+        old.registration = "SX-ABC"
+        old.departure.gate = "E69"
+        var new = old
+        new.registration = nil
+        new.departure.gate = nil
+        new.status = .boarding
+        let m = FlightRefresher.merged(new, keeping: old)
+        XCTAssertEqual(m.registration, "SX-ABC")
+        XCTAssertEqual(m.departure.gate, "E69")
+        XCTAssertEqual(m.status, .boarding)
+    }
+}
