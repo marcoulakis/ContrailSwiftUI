@@ -21,6 +21,8 @@ struct FlightMapView: View {
     @State private var camera: MapCameraPosition = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: 20, longitude: -30), distance: 25_000_000))
     @AppStorage("mapSatellite") private var satellite = true
     @State private var cameraTick = 0
+    /// Last camera the user settled on, for the 3D button.
+    @State private var lastCamera: MapCamera?
     private let tracker = LiveTracker.shared
 
     /// The plane's true track as an on-screen angle: projects a point a few km
@@ -70,12 +72,14 @@ struct FlightMapView: View {
             .mapControls {
                 if interactive {
                     MapCompass()
-                    MapPitchToggle()
                 }
             }
             // Redraw while the camera moves so the nose keeps pointing the right way.
             .onMapCameraChange(frequency: .continuous) { cameraTick &+= 1 }
-            .onMapCameraChange(frequency: .onEnd) { ctx in onCenterChange?(ctx.region.center) }
+            .onMapCameraChange(frequency: .onEnd) { ctx in
+                lastCamera = ctx.camera
+                onCenterChange?(ctx.region.center)
+            }
           }
         }
         .overlay(alignment: .topTrailing) {
@@ -90,6 +94,13 @@ struct FlightMapView: View {
                             .contentShape(Rectangle())
                     }
                     .accessibilityLabel(satellite ? "Show standard map" : "Show satellite globe")
+                    Button(action: togglePitch) {
+                        Text(isPitched ? "2D" : "3D")
+                            .font(.system(size: 15, weight: .semibold))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(isPitched ? "Flat map" : "Tilt map in 3D")
                     if let onTower {
                         Button(action: onTower) {
                             ControlTowerIcon(size: 21)
@@ -113,6 +124,18 @@ struct FlightMapView: View {
 
     /// Frames the routes on the globe: centered on their middle, far enough away
     /// that long-haul routes show the Earth's curvature.
+    private var isPitched: Bool { (lastCamera?.pitch ?? 0) > 5 }
+
+    private func togglePitch() {
+        guard let c = lastCamera else { return }
+        // Tilting only reads well close in; from far away, come down to ~2,000 km.
+        let distance = isPitched ? c.distance : min(c.distance, 2_000_000)
+        withAnimation(.easeInOut(duration: 0.8)) {
+            camera = .camera(MapCamera(centerCoordinate: c.centerCoordinate, distance: distance,
+                                       heading: c.heading, pitch: isPitched ? 0 : 60))
+        }
+    }
+
     private func fit() {
         // An open airport wins: look down at it, nudged up above the sheet.
         if let c = airport?.coordinate {
