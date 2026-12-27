@@ -55,7 +55,7 @@ enum LiveActivities {
         for flight in wanted where !runningKeys.contains(flight.key) {
             let s = flight.snapshot
             let attributes = FlightActivityAttributes(
-                flightNumber: FlightNumber.display(s.number), airlineCode: s.airlineCode, airlineName: s.airline.name,
+                flightNumber: FlightNumber.display(s.number), airlineCode: Directory.brandCode(for: s.airlineCode), airlineName: s.airline.name,
                 originCode: s.departure.airport.code, originCity: s.departure.airport.displayCity,
                 originTimeZoneID: s.departure.airport.timeZone.identifier,
                 destinationCode: s.arrival.airport.code, destinationCity: s.arrival.airport.displayCity,

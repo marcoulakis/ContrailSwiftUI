@@ -8,6 +8,7 @@
 import ActivityKit
 import WidgetKit
 import SwiftUI
+import UIKit
 
 struct FlightLiveActivity: Widget {
     var body: some WidgetConfiguration {
@@ -52,7 +53,7 @@ struct FlightLiveActivity: Widget {
                 }
             } compactLeading: {
                 HStack(spacing: 3) {
-                    Image(systemName: s.phase == .inAir ? "airplane" : "airplane.departure")
+                    AirlineBadge(code: a.airlineCode, size: 14, fallback: s.phase == .inAir ? "airplane" : "airplane.departure")
                     Text(s.phase == .inAir ? a.destinationCode : a.originCode).font(.caption.weight(.bold))
                 }
                 .foregroundStyle(tone(s.departureDelayMinutes, s))
@@ -66,7 +67,7 @@ struct FlightLiveActivity: Widget {
                     Text(s.departureGate ?? "—").font(.caption.weight(.bold))
                 }
             } minimal: {
-                Image(systemName: "airplane").foregroundStyle(tone(s.arrivalDelayMinutes, s))
+                AirlineBadge(code: a.airlineCode, size: 18).foregroundStyle(tone(s.arrivalDelayMinutes, s))
             }
             .keylineTint(tone(s.arrivalDelayMinutes, s))
         }
@@ -91,7 +92,7 @@ struct LockScreenFlightView: View {
         let a = attributes, s = state
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Image(systemName: "airplane").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                AirlineBadge(code: a.airlineCode, size: 16).foregroundStyle(.secondary)
                 Text("\(a.flightNumber) · \(a.airlineName)").font(.caption.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
                 Spacer(minLength: 4)
                 Text(statusWord(s))
@@ -208,5 +209,22 @@ struct GatePill: View {
         .foregroundStyle(.black)
         .padding(.horizontal, 8).padding(.vertical, 3)
         .background(Color.yellow, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+}
+
+/// The airline's symbol from the shared catalog (dark variant, the activity
+/// sits on black); an SF Symbol plane when there is none.
+struct AirlineBadge: View {
+    let code: String
+    var size: CGFloat = 16
+    var fallback = "airplane"
+
+    var body: some View {
+        if let image = UIImage(named: "airline-\(code.lowercased())", in: .main,
+                               compatibleWith: UITraitCollection(userInterfaceStyle: .dark)) {
+            Image(uiImage: image).resizable().scaledToFit().frame(width: size, height: size)
+        } else {
+            Image(systemName: fallback).font(.system(size: size * 0.75, weight: .bold))
+        }
     }
 }
