@@ -109,6 +109,11 @@ final class AppState {
     var flightsPath: [String] = []
     var logbookPath: [String] = []
     var showingSettings = false
+    /// The airport screen open over the tabs, if any.
+    var airport: AirportInfo?
+    var showingAirportFinder = false
+    /// Where the map is looking, for "airports near here".
+    var mapCenter: AirportInfo.Coordinate?
     /// Height of the sheet over the map.
     var detent: PresentationDetent = .medium
 
@@ -125,8 +130,29 @@ final class AppState {
 
     /// Jump to a flight's detail from anywhere (search, live accessory).
     func open(_ key: String) {
+        airport = nil
         selectedTab = .flights
         flightsPath = [key]
+    }
+
+    /// Opens an airport's screen over the tabs and flies the map to it.
+    func openAirport(_ info: AirportInfo) {
+        let known = Directory.airports.first { !info.iata.isEmpty && $0.iata == info.iata }
+            ?? Directory.airports.first { info.icao != nil && $0.icao == info.icao }
+        var merged = known ?? info
+        if merged.coordinate == nil { merged.latitude = info.latitude; merged.longitude = info.longitude }
+        if merged.countryCode == nil { merged.countryCode = info.countryCode }
+        if merged.timeZoneID == nil { merged.timeZoneID = info.timeZoneID }
+        if merged.icao == nil { merged.icao = info.icao }
+        if merged.city == nil { merged.city = info.city }
+        withAnimation(.snappy) {
+            airport = merged
+            detent = .large
+        }
+    }
+
+    func openAirport(code: String) {
+        if let a = Directory.airports.first(where: { $0.iata == code || $0.icao == code }) { openAirport(a) }
     }
 }
 

@@ -15,6 +15,7 @@ struct FlightDetailView: View {
     @Bindable var flight: TrackedFlight
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppState.self) private var appState
     @AppStorage(SettingsKeys.units) private var units: DistanceUnit = .miles
     @Query(sort: \TrackedFlight.departureDate) private var allFlights: [TrackedFlight]
 
@@ -212,7 +213,7 @@ struct FlightDetailView: View {
                                : (s.status == .arrived ? "Arrived" : "Arrives")
 
         return VStack(alignment: .leading, spacing: 6) {
-            NavigationLink(value: SearchRoute.airport(e.airport.code)) {
+            Button { appState.openAirport(e.airport) } label: {
                 HStack(spacing: 8) {
                     DirectionBadge(isDeparture: isDeparture, tint: .primary)
                     Text("\(e.airport.code) · \(e.airport.name)").font(.subheadline.weight(.semibold)).lineLimit(1)
@@ -672,7 +673,7 @@ struct FlightDetailView: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
             Divider()
-            NavigationLink(value: SearchRoute.airport(arr.airport.code)) {
+            Button { appState.openAirport(arr.airport) } label: {
                 HStack(spacing: 16) {
                     Image(systemName: "chart.bar.fill").font(.title3).frame(width: 30)
                     VStack(alignment: .leading, spacing: 2) {
@@ -697,7 +698,7 @@ struct FlightDetailView: View {
         let minor = (delay ?? 0) >= 15
         let dot: Color = trouble ? .red : minor ? .orange : .green
         return VStack(spacing: 0) {
-            NavigationLink(value: SearchRoute.airport(airport.code)) {
+            Button { appState.openAirport(airport) } label: {
                 HStack {
                     Circle().fill(dot).frame(width: 10, height: 10).padding(4).background(dot.opacity(0.2), in: Circle())
                     Text(airport.code).font(.headline)

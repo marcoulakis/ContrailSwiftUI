@@ -12,6 +12,7 @@ import SwiftData
 import MapKit
 
 struct SearchFlightsView: View {
+    @Environment(AppState.self) private var appState
     @State private var query = ""
     @State private var path: [SearchRoute] = []
     @State private var importingCalendar = false
@@ -145,7 +146,7 @@ struct SearchFlightsView: View {
     }
 
     private func airportRow(_ airport: AirportInfo) -> some View {
-        NavigationLink(value: SearchRoute.airport(airport.iata)) {
+        Button { appState.openAirport(airport) } label: {
             HStack(spacing: 12) {
                 AirportFlag(airport: airport, size: 40)
                 VStack(alignment: .leading, spacing: 2) {
@@ -154,7 +155,11 @@ struct SearchFlightsView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
+            .foregroundStyle(.primary)
+            .contentShape(Rectangle())
         }
     }
 }
@@ -184,6 +189,12 @@ struct FlightLookupView: View {
 
     @State private var date: Date?
     @State private var results: [FlightSnapshot] = []
+
+    init(number: String, date: Date? = nil) {
+        self.number = number
+        _date = State(initialValue: date)
+    }
+
     @State private var isSearching = false
     @State private var error: String?
     @State private var searched = false

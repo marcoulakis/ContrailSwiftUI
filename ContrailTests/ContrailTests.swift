@@ -486,3 +486,54 @@ final class LiveActivityTextTests: XCTestCase {
         XCTAssertEqual(FlightActivityAttributes.trimmedBelt("B12"), "B12")
     }
 }
+
+final class AirportBoardTests: XCTestCase {
+    func testFIDSDecodingAndBands() throws {
+        let json = """
+        {"departures":[
+          {"movement":{"airport":{"iata":"FCO","icao":"LIRF","name":"Rome"},
+            "scheduledTime":{"utc":"2026-12-27 11:40Z"},"revisedTime":{"utc":"2026-12-27 11:58Z"},"gate":"E70"},
+           "number":"UX 1041","status":"Delayed","codeshareStatus":"IsOperator","airline":{"name":"Air Europa","iata":"UX"}},
+          {"movement":{"airport":{"iata":"EZE","name":"Buenos Aires"},"scheduledTime":{"utc":"2026-12-26 23:05Z"}},
+           "number":"IB 101","status":"Canceled","airline":{"name":"Iberia","iata":"IB"}},
+          {"movement":{"airport":{"iata":"LHR","name":"London"},"scheduledTime":{"utc":"2026-12-27 11:40Z"}},
+           "number":"BA 7000","status":"Expected","codeshareStatus":"IsCodeshared","airline":{"name":"British Airways","iata":"BA"}}
+        ],"arrivals":[]}
+        """
+        let day = try FlightInsights.decodeBoard(Data(json.utf8))
+        XCTAssertEqual(day.departures.count, 2, "codeshares are dropped")
+        let rome = try XCTUnwrap(day.departures.first { $0.other.code == "FCO" })
+        XCTAssertEqual(rome.delayMinutes, 18)
+        XCTAssertEqual(rome.band, .late15)
+        XCTAssertEqual(rome.gate, "E70")
+        XCTAssertEqual(day.departures.first { $0.number == "IB 101" }?.band, .canceled)
+        let p = AirportStats.performance(day.departures)
+        XCTAssertEqual(p.total, 2)
+        XCTAssertEqual(p.delayed, 1)
+        XCTAssertEqual(p.canceled, 1)
+    }
+
+    func testMetarDecoding() throws {
+        let json = """
+        [{"icaoId":"LEMD","obsTime":1798385400,"temp":12,"wdir":"VRB","wspd":1,"visib":"6+",
+          "rawOb":"METAR LEMD 271530Z VRB01KT CAVOK 12/05 Q1027 NOSIG","cover":"CAVOK","clouds":[],"fltCat":"VFR"},
+         {"icaoId":"XXXX"}]
+        """
+        let m = try XCTUnwrap(FlightInsights.decodeMetar(Data(json.utf8)))
+        XCTAssertEqual(m.station, "LEMD")
+        XCTAssertNil(m.windDirection)
+        XCTAssertEqual(m.rules, .vfr)
+        XCTAssertEqual(m.visibilityText, "10+ km")
+        XCTAssertEqual(m.ceilingText, "None")
+        XCTAssertEqual(m.condition, "Clear")
+    }
+
+    func testFlightRulesFromCeilingAndVisibility() {
+        XCTAssertEqual(Metar.Rules.ceiling(400), .lifr)
+        XCTAssertEqual(Metar.Rules.ceiling(800), .ifr)
+        XCTAssertEqual(Metar.Rules.ceiling(2500), .mvfr)
+        XCTAssertEqual(Metar.Rules.visibility(2), .ifr)
+        XCTAssertEqual(AirportHeader.offset(TimeZone(identifier: "Europe/Madrid")!, at: Date(timeIntervalSince1970: 1798385400)), "GMT+1")
+        XCTAssertEqual(AirportHeader.offset(TimeZone(identifier: "Asia/Kolkata")!, at: .now), "GMT+5:30")
+    }
+}

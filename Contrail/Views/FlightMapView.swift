@@ -13,6 +13,10 @@ struct FlightMapView: View {
     let flights: [TrackedFlight]
     var interactive = true
     var showsPlanes = true
+    /// When set, the map flies to this airport and marks it.
+    var airport: AirportInfo? = nil
+    var onCenterChange: ((CLLocationCoordinate2D) -> Void)? = nil
+    var onTower: (() -> Void)? = nil
 
     @State private var camera: MapCameraPosition = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: 20, longitude: -30), distance: 25_000_000))
     @AppStorage("mapSatellite") private var satellite = true
@@ -34,6 +38,9 @@ struct FlightMapView: View {
         TimelineView(.periodic(from: .now, by: 2)) { context in
           MapReader { proxy in
             Map(position: $camera, interactionModes: interactive ? .all : []) {
+                if let airport, let c = airport.coordinate {
+                    Marker(airport.code, systemImage: "airplane", coordinate: c).tint(Color.accentColor)
+                }
                 ForEach(flights, id: \.key) { flight in
                     let s = flight.snapshot
                     if let a = s.departure.airport.coordinate, let b = s.arrival.airport.coordinate {
@@ -68,31 +75,51 @@ struct FlightMapView: View {
             }
             // Redraw while the camera moves so the nose keeps pointing the right way.
             .onMapCameraChange(frequency: .continuous) { cameraTick &+= 1 }
+            .onMapCameraChange(frequency: .onEnd) { ctx in onCenterChange?(ctx.region.center) }
           }
         }
         .overlay(alignment: .topTrailing) {
             if interactive {
-                Button {
-                    withAnimation { satellite.toggle() }
-                } label: {
-                    Image(systemName: satellite ? "map" : "globe.americas.fill")
-                        .font(.system(size: 17, weight: .medium))
-                        .frame(width: 44, height: 44)
-                        .glassCircle()
+                VStack(spacing: 2) {
+                    Button {
+                        withAnimation { satellite.toggle() }
+                    } label: {
+                        Image(systemName: satellite ? "map" : "globe.americas.fill")
+                            .font(.system(size: 17, weight: .medium))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(satellite ? "Show standard map" : "Show satellite globe")
+                    if let onTower {
+                        Button(action: onTower) {
+                            ControlTowerIcon(size: 21)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("Airports")
+                    }
                 }
                 .buttonStyle(.plain)
+                .padding(.vertical, 2)
+                .glassCapsule()
                 .padding(.trailing, 12)
                 .padding(.top, 110)
-                .accessibilityLabel(satellite ? "Show standard map" : "Show satellite globe")
             }
         }
         .onAppear(perform: fit)
         .onChange(of: flights.map(\.key)) { withAnimation { fit() } }
+        .onChange(of: airport?.code) { withAnimation(.easeInOut(duration: 1.2)) { fit() } }
     }
 
     /// Frames the routes on the globe: centered on their middle, far enough away
     /// that long-haul routes show the Earth's curvature.
     private func fit() {
+        // An open airport wins: look down at it, nudged up above the sheet.
+        if let c = airport?.coordinate {
+            camera = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: c.latitude - 0.045, longitude: c.longitude),
+                                       distance: 24_000, heading: 0, pitch: 0))
+            return
+        }
         let points = flights.flatMap { f -> [CLLocationCoordinate2D] in
             let s = f.snapshot
             guard let a = s.departure.airport.coordinate, let b = s.arrival.airport.coordinate else { return [] }

@@ -182,7 +182,7 @@ actor FlightInsights {
 
     // MARK: Plumbing
 
-    private func cached<T: Codable>(_ key: String, ttl: TimeInterval, fetch: () async throws -> T?) async throws -> T? {
+    func cached<T: Codable>(_ key: String, ttl: TimeInterval, fetch: () async throws -> T?) async throws -> T? {
         let storeKey = "insight.\(key)"
         if let (at, data) = memory[key] ?? (defaults.data(forKey: storeKey).flatMap(Self.unwrap)),
            Date.now.timeIntervalSince(at) < ttl {
@@ -209,7 +209,7 @@ actor FlightInsights {
     }
 
     /// Calls AeroDataBox; nil for "no data" responses.
-    private func aero(_ path: String, query: [(String, String)] = []) async throws -> Data? {
+    func aero(_ path: String, query: [(String, String)] = []) async throws -> Data? {
         guard ProviderFactory.isLive, let key = Keychain.string(for: SettingsKeys.rapidAPIKey), !key.isEmpty else {
             throw InsightError.needsLiveData
         }
@@ -230,11 +230,11 @@ actor FlightInsights {
         }
     }
 
-    private static func path(_ s: String) -> String {
+    static func path(_ s: String) -> String {
         s.replacingOccurrences(of: " ", with: "").addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? s
     }
 
-    private static func localDay(_ date: Date, _ tz: TimeZone) -> String {
+    static func localDay(_ date: Date, _ tz: TimeZone) -> String {
         var cal = Calendar(identifier: .gregorian); cal.timeZone = tz
         let c = cal.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)

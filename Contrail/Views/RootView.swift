@@ -20,10 +20,24 @@ struct RootView: View {
     var body: some View {
         @Bindable var appState = appState
 
-        FlightMapView(flights: mapFlights)
+        FlightMapView(flights: appState.airport == nil ? mapFlights : [], airport: appState.airport,
+                      onCenterChange: { appState.mapCenter = .init(latitude: $0.latitude, longitude: $0.longitude) },
+                      onTower: { appState.showingAirportFinder = true })
             .ignoresSafeArea()
             .sheet(isPresented: .constant(true)) {
-                tabs
+                ZStack {
+                    tabs
+                    if let airport = appState.airport {
+                        AirportScreen(airport: airport)
+                            .id(airport.code)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .background {
+                    Color.clear.sheet(isPresented: $appState.showingAirportFinder) {
+                        AirportFinder(center: appState.mapCenter) { appState.openAirport($0) }
+                    }
+                }
                     .presentationDetents([AppState.peekDetent, .medium, .large], selection: $appState.detent)
                     .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                     .presentationDragIndicator(.visible)
