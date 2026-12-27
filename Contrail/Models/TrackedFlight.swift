@@ -1,0 +1,95 @@
+//
+//  TrackedFlight.swift
+//  Contrail
+//
+//  The persisted flight. The provider snapshot is stored as JSON so that
+//  provider schema changes never require a SwiftData migration; the fields
+//  we sort or filter on are promoted to real columns.
+//
+
+import Foundation
+import SwiftData
+
+@Model
+final class TrackedFlight {
+    @Attribute(.unique) var key: String
+    var flightNumber: String
+    var departureDate: Date
+    var arrivalDate: Date
+    var snapshotData: Data
+    var addedAt: Date
+    var lastRefreshed: Date?
+    var lastRefreshError: String?
+
+    // User-entered booking details.
+    var seat: String = ""
+    var cabin: String = ""
+    var confirmationCode: String = ""
+    var notes: String = ""
+
+    init(snapshot: FlightSnapshot) {
+        key = snapshot.id
+        flightNumber = FlightNumber.normalize(snapshot.number)
+        let departure = snapshot.departure.scheduled ?? snapshot.departure.best ?? .now
+        departureDate = departure
+        arrivalDate = snapshot.arrival.best ?? snapshot.arrival.scheduled ?? departure
+        snapshotData = (try? JSONEncoder.contrail.encode(snapshot)) ?? Data()
+        addedAt = .now
+        lastRefreshed = snapshot.fetchedAt
+    }
+
+    @Transient private var cachedSnapshot: FlightSnapshot?
+
+    var snapshot: FlightSnapshot {
+        get {
+            if let cachedSnapshot { return cachedSnapshot }
+            let decoded = (try? JSONDecoder.contrail.decode(FlightSnapshot.self, from: snapshotData)) ?? .placeholder(number: flightNumber, date: departureDate)
+            cachedSnapshot = decoded
+            return decoded
+        }
+        set {
+            cachedSnapshot = newValue
+            snapshotData = (try? JSONEncoder.contrail.encode(newValue)) ?? snapshotData
+            // Keep the sort column on the *scheduled* day so the identity stays stable.
+            departureDate = newValue.departure.scheduled ?? newValue.departure.best ?? departureDate
+            arrivalDate = newValue.arrival.best ?? newValue.arrival.scheduled ?? arrivalDate
+        }
+    }
+
+    /// Past = finished, or well beyond its arrival time.
+    func isPast(now: Date = .now) -> Bool {
+        let s = snapshot
+        if s.status == .canceled { return departureDate < now }
+        if s.status.isFinal { return true }
+        return arrivalDate.addingTimeInterval(3 * 3600) < now
+    }
+}
+
+extension FlightSnapshot {
+    static func placeholder(number: String, date: Date) -> FlightSnapshot {
+        let unknown = AirportInfo(iata: "", name: "Unknown")
+        return FlightSnapshot(
+            number: number,
+            airline: AirlineInfo(name: ""),
+            status: .unknown,
+            departure: FlightEndpoint(airport: unknown, scheduled: date),
+            arrival: FlightEndpoint(airport: unknown)
+        )
+    }
+}
+
+extension JSONEncoder {
+    static let contrail: JSONEncoder = {
+        let e = JSONEncoder()
+        e.dateEncodingStrategy = .iso8601
+        return e
+    }()
+}
+
+extension JSONDecoder {
+    static let contrail: JSONDecoder = {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .iso8601
+        return d
+    }()
+}

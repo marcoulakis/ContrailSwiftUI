@@ -1,0 +1,168 @@
+//
+//  ContrailTests.swift
+//  ContrailTests
+//
+
+import XCTest
+import CoreLocation
+@testable import Contrail
+
+final class AeroDataBoxDecodingTests: XCTestCase {
+    let sample = """
+    [{
+      "greatCircleDistance": {"meter": 975800, "km": 975.8, "mile": 606.3},
+      "departure": {
+        "airport": {"icao": "KATL", "iata": "ATL", "name": "Atlanta, Hartsfield-Jackson", "shortName": "Hartsfield-Jackson",
+                    "municipalityName": "Atlanta", "location": {"lat": 33.6367, "lon": -84.4281}, "countryCode": "US", "timeZone": "America/New_York"},
+        "scheduledTime": {"utc": "2024-04-12 23:20Z", "local": "2024-04-12 19:20-04:00"},
+        "revisedTime": {"utc": "2024-04-12 23:45Z", "local": "2024-04-12 19:45-04:00"},
+        "runwayTime": {"utc": "2024-04-12 23:58Z", "local": "2024-04-12 19:58-04:00"},
+        "terminal": "S", "gate": "B12", "quality": ["Basic", "Live"]
+      },
+      "arrival": {
+        "airport": {"icao": "KORD", "iata": "ORD", "name": "Chicago O'Hare", "municipalityName": "Chicago",
+                    "location": {"lat": 41.9786, "lon": -87.9048}, "countryCode": "US", "timeZone": "America/Chicago"},
+        "scheduledTime": {"utc": "2024-04-13 01:26Z", "local": "2024-04-12 20:26-05:00"},
+        "predictedTime": {"utc": "2024-04-13 01:40Z", "local": "2024-04-12 20:40-05:00"},
+        "terminal": "2", "baggageBelt": "8", "quality": ["Basic"]
+      },
+      "lastUpdatedUtc": "2024-04-13 00:10Z",
+      "number": "DL 2534", "callSign": "DAL2534", "status": "EnRoute", "codeshareStatus": "IsOperator", "isCargo": false,
+      "aircraft": {"reg": "N123DN", "modeS": "A0B1C2", "model": "Boeing 737-900"},
+      "airline": {"name": "Delta Air Lines", "iata": "DL", "icao": "DAL"},
+      "location": {"pressureAltitude": {"feet": 34000}, "altitude": {"feet": 34100}, "groundSpeed": {"kt": 452},
+                   "trueTrack": {"deg": 315}, "reportedAtUtc": "2024-04-13 00:09Z", "lat": 36.1, "lon": -85.9}
+    }]
+    """
+
+    func testDecodesFlight() throws {
+        let flights = try AeroDataBoxProvider.decode(Data(sample.utf8))
+        XCTAssertEqual(flights.count, 1)
+        let f = try XCTUnwrap(flights.first)
+        XCTAssertEqual(f.number, "DL 2534")
+        XCTAssertEqual(f.status, .enRoute)
+        XCTAssertEqual(f.departure.airport.code, "ATL")
+        XCTAssertEqual(f.departure.gate, "B12")
+        XCTAssertEqual(f.departure.delayMinutes, 25)
+        XCTAssertEqual(f.arrival.delayMinutes, 14)
+        XCTAssertEqual(f.arrival.baggageBelt, "8")
+        XCTAssertEqual(f.arrival.airport.timeZone.identifier, "America/Chicago")
+        XCTAssertEqual(f.aircraftModel, "Boeing 737-900")
+        XCTAssertEqual(f.position?.altitudeFeet, 34000)
+        XCTAssertEqual(f.position?.headingDegrees, 315)
+        XCTAssertEqual(f.distanceKm, 975.8)
+        XCTAssertFalse(f.isCodeshare)
+        XCTAssertEqual(f.id, "DL2534|ATL|2024-04-12T23:20")
+    }
+
+    func testToleratesMissingFields() throws {
+        let minimal = #"[{"number":"XX 1","departure":{"airport":{"name":"A"}},"arrival":{"airport":{"name":"B"}}}]"#
+        let f = try XCTUnwrap(AeroDataBoxProvider.decode(Data(minimal.utf8)).first)
+        XCTAssertEqual(f.status, .unknown)
+        XCTAssertNil(f.departure.scheduled)
+    }
+
+    func testRequestShape() throws {
+        let p = AeroDataBoxProvider(apiKey: "k")
+        var comps = DateComponents(); comps.year = 2024; comps.month = 4; comps.day = 12; comps.hour = 12
+        let req = try p.makeRequest(number: "dl 2534", date: Calendar.current.date(from: comps)!, apiKey: "k")
+        XCTAssertEqual(req.url?.path, "/flights/number/DL2534/2024-04-12")
+        XCTAssertEqual(req.value(forHTTPHeaderField: "X-RapidAPI-Key"), "k")
+    }
+
+    func testMissingKeyThrows() async {
+        do {
+            _ = try await AeroDataBoxProvider(apiKey: nil).flights(number: "DL1", on: .now)
+            XCTFail("expected throw")
+        } catch {
+            XCTAssertEqual(error as? ProviderError, .missingAPIKey)
+        }
+    }
+}
+
+final class GeoAndFormattingTests: XCTestCase {
+    let atl = CLLocationCoordinate2D(latitude: 33.6407, longitude: -84.4277)
+    let ord = CLLocationCoordinate2D(latitude: 41.9786, longitude: -87.9048)
+
+    func testDistance() {
+        XCTAssertEqual(GeoMath.distanceKm(atl, ord), 975, accuracy: 10)
+    }
+
+    func testInterpolationEndpoints() {
+        let start = GeoMath.interpolate(atl, ord, fraction: 0)
+        let end = GeoMath.interpolate(atl, ord, fraction: 1)
+        XCTAssertEqual(start.latitude, atl.latitude, accuracy: 1e-6)
+        XCTAssertEqual(end.longitude, ord.longitude, accuracy: 1e-6)
+        let mid = GeoMath.interpolate(atl, ord, fraction: 0.5)
+        XCTAssertEqual(GeoMath.distanceKm(atl, mid), GeoMath.distanceKm(mid, ord), accuracy: 0.5)
+    }
+
+    func testBearingRoughlyNorthNorthWest() {
+        let b = GeoMath.bearing(atl, ord)
+        XCTAssert((330...350).contains(b), "bearing \(b)")
+    }
+
+    func testFlightNumberHelpers() {
+        XCTAssertEqual(FlightNumber.normalize(" dl-2534 "), "DL2534")
+        XCTAssertEqual(FlightNumber.display("dl2534"), "DL 2534")
+        XCTAssertEqual(FlightNumber.display("DAL2534"), "DAL 2534")
+        XCTAssertEqual(FlightNumber.display("G31452"), "G3 1452")
+        XCTAssertTrue(FlightNumber.isPlausible("UA 88"))
+        XCTAssertFalse(FlightNumber.isPlausible("hello"))
+        XCTAssertFalse(FlightNumber.isPlausible("D"))
+    }
+
+    func testDurationFormatting() {
+        XCTAssertEqual(Fmt.duration(126 * 60), "2h 6m")
+        XCTAssertEqual(Fmt.duration(45 * 60), "45m")
+        XCTAssertEqual(Fmt.delay(25), "25m late")
+        XCTAssertEqual(Fmt.delay(0), "On time")
+    }
+}
+
+final class SimulatorAndStatsTests: XCTestCase {
+    func testSimulatorIsDeterministic() {
+        let fixed = Date(timeIntervalSince1970: 1_700_000_000)
+        let sim = SimulatedFlightProvider(now: { fixed })
+        let day = fixed.addingTimeInterval(-10 * 86400)
+        XCTAssertEqual(sim.snapshot(number: "UA88", date: day), sim.snapshot(number: "ua 88", date: day))
+        XCTAssertNotEqual(sim.snapshot(number: "UA88", date: day).departure.airport,
+                          sim.snapshot(number: "UA89", date: day).arrival.airport == sim.snapshot(number: "UA88", date: day).departure.airport ? AirportInfo(iata: "", name: "") : sim.snapshot(number: "UA88", date: day).arrival.airport)
+    }
+
+    func testSimulatedPastFlightHasLanded() {
+        let now = Date()
+        let sim = SimulatedFlightProvider(now: { now })
+        let s = sim.snapshot(number: "BA286", date: now.addingTimeInterval(-5 * 86400))
+        XCTAssert(s.status == .arrived || s.status == .canceled)
+        XCTAssertNotEqual(s.departure.airport.code, s.arrival.airport.code)
+    }
+
+    func testStatsAggregate() {
+        let now = Date()
+        let sim = SimulatedFlightProvider(now: { now })
+        let snaps = ["AA100", "AA100", "LH400"].enumerated().map { i, n in
+            sim.snapshot(number: n, date: now.addingTimeInterval(-Double(10 + i * 30) * 86400))
+        }.filter { $0.status != .canceled }
+        let stats = FlightStats(snapshots: snaps)
+        XCTAssertEqual(stats.flightCount, snaps.count)
+        XCTAssertGreaterThan(stats.distanceKm, 0)
+        XCTAssertGreaterThan(stats.airborneSeconds, 0)
+        XCTAssertFalse(stats.airports.isEmpty)
+        XCTAssertEqual(stats.routes.map(\.count).reduce(0, +), snaps.count)
+        XCTAssertNotNil(stats.longest)
+    }
+
+    func testBestMatchPrefersSameOriginAndNearestSchedule() {
+        let base = Date(timeIntervalSince1970: 1_700_000_000)
+        func snap(_ code: String, _ offset: TimeInterval) -> FlightSnapshot {
+            FlightSnapshot(number: "XX1", airline: AirlineInfo(name: "X"), status: .scheduled,
+                           departure: FlightEndpoint(airport: AirportInfo(iata: code, name: code), scheduled: base.addingTimeInterval(offset)),
+                           arrival: FlightEndpoint(airport: AirportInfo(iata: "ZZZ", name: "Z")))
+        }
+        let current = snap("AAA", 0)
+        let match = FlightRefresher.bestMatch(for: current, in: [snap("BBB", 0), snap("AAA", 7200), snap("AAA", 600)])
+        XCTAssertEqual(match?.departure.scheduled, base.addingTimeInterval(600))
+        XCTAssertEqual(match?.departure.airport.code, "AAA")
+    }
+}
