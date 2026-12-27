@@ -123,9 +123,9 @@ struct FlightDetailView: View {
     // MARK: Header & banner
 
     private func header(_ s: FlightSnapshot) -> some View {
-        HStack(spacing: 12) {
-            AirlineLogo(code: s.airlineCode, size: 30)
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: 16) {
+            AirlineLogo(code: s.airlineCode, size: 34)
+            VStack(alignment: .leading, spacing: 4) {
                 Text("\(FlightNumber.display(s.number)) · \(dayLabel(s))".uppercased())
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
@@ -156,9 +156,9 @@ struct FlightDetailView: View {
             .accessibilityLabel("Close")
         }
         .foregroundStyle(.primary)
-        .padding(.horizontal, 18)
-        .padding(.top, 10)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 22)
+        .padding(.top, 20)
+        .padding(.bottom, 16)
         .background(.bar)
         .overlay(alignment: .bottom) { Divider() }
     }
