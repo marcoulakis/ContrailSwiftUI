@@ -222,3 +222,36 @@ enum FlightNumber {
         return n.dropFirst(2).contains(where: \.isNumber)
     }
 }
+
+/// Where a flight is right now. Providers lag behind reality, so the clock
+/// fills in: past the departure time the plane has left, and later it flies.
+enum LivePhase: Equatable {
+    case upcoming, boarding, departed, inAir, landing, arrived, canceled, diverted
+
+    var isActive: Bool { [.boarding, .departed, .inAir, .landing].contains(self) }
+    var isAirborne: Bool { self == .inAir || self == .landing }
+}
+
+extension FlightSnapshot {
+    func livePhase(at now: Date = .now) -> LivePhase {
+        switch status {
+        case .canceled: return .canceled
+        case .diverted: return .diverted
+        case .arrived: return .arrived
+        default: break
+        }
+        if arrival.runway.map({ $0 < now }) == true { return .arrived }
+        let arr = arrival.best
+        if let arr, arr.addingTimeInterval(10 * 60) < now { return .arrived }
+        let depTime = departure.runway ?? departure.best
+        let pastDeparture = depTime.map { now.timeIntervalSince($0) } ?? -1
+        let flying = status.isAirborne || (departure.runway != nil && pastDeparture > 0) || pastDeparture > 20 * 60
+        if flying {
+            let toGo = arr.map { $0.timeIntervalSince(now) } ?? .infinity
+            return status == .approaching || toGo < 20 * 60 ? .landing : .inAir
+        }
+        if pastDeparture > 2 * 60 { return .departed }
+        if status == .boarding || status == .gateClosed { return .boarding }
+        return .upcoming
+    }
+}

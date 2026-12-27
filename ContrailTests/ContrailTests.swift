@@ -443,3 +443,35 @@ final class AirlineContactsTests: XCTestCase {
         XCTAssertNotNil(AirlineContacts.forAirline("UA")?.phone)
     }
 }
+
+final class LivePhaseTests: XCTestCase {
+    func testPhasesFollowTheClock() {
+        let dep = Date(timeIntervalSince1970: 1_800_000_000), arr = dep.addingTimeInterval(3 * 3600)
+        let s = FlightSnapshot(number: "A3 701", airline: AirlineInfo(name: "Aegean", iata: "A3"), status: .scheduled,
+                               departure: FlightEndpoint(airport: AirportInfo(iata: "MAD", name: "Madrid"), scheduled: dep),
+                               arrival: FlightEndpoint(airport: AirportInfo(iata: "ATH", name: "Athens"), scheduled: arr))
+        XCTAssertEqual(s.livePhase(at: dep.addingTimeInterval(-3600)), .upcoming)
+        XCTAssertEqual(s.livePhase(at: dep.addingTimeInterval(5 * 60)), .departed)
+        XCTAssertEqual(s.livePhase(at: dep.addingTimeInterval(3600)), .inAir)
+        XCTAssertEqual(s.livePhase(at: arr.addingTimeInterval(-10 * 60)), .landing)
+        XCTAssertEqual(s.livePhase(at: arr.addingTimeInterval(15 * 60)), .arrived)
+        XCTAssertEqual(FlightRow.phaseBadge(.inAir)?.1, "IN AIR")
+        XCTAssertNil(FlightRow.phaseBadge(.upcoming))
+    }
+}
+
+final class LiveTrackerTests: XCTestCase {
+    @MainActor
+    func testCallsignCandidates() {
+        let s = FlightSnapshot(number: "A3 0701", airline: AirlineInfo(name: "Aegean", iata: "A3"), status: .enRoute,
+                               departure: FlightEndpoint(airport: AirportInfo(iata: "MAD", name: "Madrid")),
+                               arrival: FlightEndpoint(airport: AirportInfo(iata: "ATH", name: "Athens")))
+        XCTAssertEqual(LiveTracker.callsigns(for: s), ["AEE701"])
+    }
+
+    func testDestinationEast() {
+        let p = GeoMath.destination(from: .init(latitude: 0, longitude: 0), bearing: 90, meters: 111_195)
+        XCTAssertEqual(p.longitude, 1, accuracy: 0.01)
+        XCTAssertEqual(p.latitude, 0, accuracy: 0.001)
+    }
+}

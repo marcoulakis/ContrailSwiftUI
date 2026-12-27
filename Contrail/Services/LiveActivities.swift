@@ -77,23 +77,15 @@ enum LiveActivities {
 
     static func contentState(for s: FlightSnapshot, now: Date) -> FlightActivityAttributes.ContentState {
         typealias Phase = FlightActivityAttributes.ContentState.Phase
-        // Providers lag behind reality, so infer progress from the clock too:
-        // past the departure time the plane is taxiing, and some minutes later flying.
-        let depTime = s.departure.runway ?? s.departure.best
-        let pastDeparture = (depTime.map { now.timeIntervalSince($0) } ?? -1)
         let phase: Phase
-        switch s.status {
+        switch s.livePhase(at: now) {
+        case .upcoming: phase = .beforeDeparture
+        case .boarding: phase = .boarding
+        case .departed: phase = .taxiing
+        case .inAir, .landing: phase = .inAir
+        case .arrived: phase = .landed
         case .canceled: phase = .canceled
         case .diverted: phase = .diverted
-        case .arrived: phase = .landed
-        default:
-            if s.status.isAirborne { phase = .inAir }
-            else if let arr = s.arrival.best, arr.addingTimeInterval(10 * 60) < now { phase = .landed }
-            else if s.departure.runway != nil && pastDeparture > 0 { phase = .inAir }
-            else if pastDeparture > 20 * 60 { phase = .inAir }
-            else if pastDeparture > 2 * 60 { phase = .taxiing }
-            else if s.status == .boarding || s.status == .gateClosed { phase = .boarding }
-            else { phase = .beforeDeparture }
         }
 
         let headline: String

@@ -797,6 +797,11 @@ struct FlightDetailView: View {
             } else if let last = flight.lastRefreshed {
                 Text("Updated \(Fmt.relative(last, now: now)) from \(ProviderFactory.current().displayName). Weather from Open-Meteo.")
             }
+            if let fix = LiveTracker.shared.latest(for: flight.key) {
+                Text("Live position \(Fmt.relative(fix.reportedAt, now: now)) from adsb.lol (ODbL)"
+                     + (fix.altitudeFeet.map { " · \(Int($0).formatted()) ft" } ?? "")
+                     + (fix.groundSpeedKnots.map { " · \(Int($0)) kt" } ?? ""))
+            }
             if let err = flight.lastRefreshError { Text(err).foregroundStyle(.red) }
             if let insightError { Text(insightError).foregroundStyle(.orange) }
             if flight.snapshot.isCodeshare { Text("This is a codeshare; another airline operates the flight.") }

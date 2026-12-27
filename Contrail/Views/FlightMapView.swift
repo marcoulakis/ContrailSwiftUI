@@ -16,9 +16,23 @@ struct FlightMapView: View {
 
     @State private var camera: MapCameraPosition = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: 20, longitude: -30), distance: 25_000_000))
     @AppStorage("mapSatellite") private var satellite = true
+    @State private var cameraTick = 0
+    private let tracker = LiveTracker.shared
+
+    /// The plane's true track as an on-screen angle: projects a point a few km
+    /// ahead, so map rotation, pitch and the globe's curvature are all accounted for.
+    private func screenHeading(_ coordinate: CLLocationCoordinate2D, _ track: Double, proxy: MapProxy) -> Double {
+        _ = cameraTick
+        let ahead = GeoMath.destination(from: coordinate, bearing: track, meters: 20_000)
+        guard let a = proxy.convert(coordinate, to: .local), let b = proxy.convert(ahead, to: .local),
+              hypot(b.x - a.x, b.y - a.y) > 0.5 else { return track }
+        // atan2 measured from screen "up", clockwise.
+        return atan2(b.x - a.x, -(b.y - a.y)) * 180 / .pi
+    }
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 15)) { context in
+        TimelineView(.periodic(from: .now, by: 2)) { context in
+          MapReader { proxy in
             Map(position: $camera, interactionModes: interactive ? .all : []) {
                 ForEach(flights, id: \.key) { flight in
                     let s = flight.snapshot
@@ -31,9 +45,11 @@ struct FlightMapView: View {
                         Marker(s.arrival.airport.code, systemImage: "airplane.arrival", coordinate: b)
                             .tint(Color.accentColor)
 
-                        if showsPlanes, !s.status.isFinal, let plane = s.estimatedPosition(at: context.date) {
+                        if showsPlanes, !s.status.isFinal,
+                           let plane = tracker.position(for: flight.key, now: context.date) ?? s.estimatedPosition(at: context.date) {
                             Annotation(s.number, coordinate: plane.coordinate, anchor: .center) {
-                                PlaneMarker(heading: plane.heading, tint: Tone.status(s).color)
+                                PlaneMarker(heading: screenHeading(plane.coordinate, plane.heading, proxy: proxy),
+                                            tint: Tone.status(s).color)
                             }
                             .annotationTitles(.hidden)
                         }
@@ -50,6 +66,9 @@ struct FlightMapView: View {
                     MapPitchToggle()
                 }
             }
+            // Redraw while the camera moves so the nose keeps pointing the right way.
+            .onMapCameraChange(frequency: .continuous) { cameraTick &+= 1 }
+          }
         }
         .overlay(alignment: .topTrailing) {
             if interactive {

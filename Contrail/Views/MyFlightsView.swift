@@ -119,7 +119,7 @@ struct FlightRow: View {
                         endpoint(s, isDeparture: true, now: ctx.date)
                         endpoint(s, isDeparture: false, now: ctx.date)
                     }
-                    if s.status.isAirborne {
+                    if s.livePhase(at: ctx.date).isAirborne {
                         ProgressView(value: s.progress(at: ctx.date)).tint(Tone.status(s).color)
                     }
                 }
@@ -128,14 +128,39 @@ struct FlightRow: View {
         }
     }
 
-    /// Big number + unit until departure (or landing while in the air).
+    /// Big number + unit until departure; a status icon once the flight is under way or done.
+    @ViewBuilder
     private func countdown(_ s: FlightSnapshot, now: Date) -> some View {
-        let target = s.status.isAirborne ? (s.arrival.runway ?? s.arrival.best) : (s.departure.best ?? s.serviceDate)
-        let (value, unit) = Self.countdownParts(to: target, now: now, status: s.status)
-        return VStack(spacing: 0) {
-            Text(value).font(.system(size: 28, weight: .semibold, design: .rounded)).monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.5)
-            Text(unit).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+        let phase = s.livePhase(at: now)
+        if let (symbol, label) = Self.phaseBadge(phase) {
+            VStack(spacing: 5) {
+                Image(systemName: symbol)
+                    .font(.system(size: 15, weight: .semibold))
+                    .frame(width: 34, height: 34)
+                    .background(Color(.tertiarySystemFill), in: Circle())
+                Text(label).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
+        } else {
+            let (value, unit) = Self.countdownParts(to: s.departure.best ?? s.serviceDate, now: now, status: s.status)
+            VStack(spacing: 0) {
+                Text(value).font(.system(size: 28, weight: .semibold, design: .rounded)).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                Text(unit).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    static func phaseBadge(_ phase: LivePhase) -> (String, String)? {
+        switch phase {
+        case .upcoming: nil
+        case .boarding: ("figure.walk", "BOARDING")
+        case .departed: ("airplane.departure", "DEPARTED")
+        case .inAir: ("airplane", "IN AIR")
+        case .landing: ("airplane.arrival", "LANDING")
+        case .arrived: ("checkmark", "ARRIVED")
+        case .canceled: ("xmark", "CANCELED")
+        case .diverted: ("arrow.triangle.branch", "DIVERTED")
         }
     }
 
@@ -154,33 +179,44 @@ struct FlightRow: View {
         return ("\(days)", days == 1 ? "DAY" : "DAYS")
     }
 
+    /// "Landing in 1h 7m", "Arrived 16m late", "Departs On Time"…
     @ViewBuilder
     private func trailingStatus(_ s: FlightSnapshot, now: Date) -> some View {
+        let phase = s.livePhase(at: now)
         let soon = (s.departure.best ?? .distantFuture).timeIntervalSince(now) < 24 * 3600
-        if s.status.isAirborne || s.status.isFinal || soon {
-            let tone = Tone.status(s)
-            HStack(spacing: 4) {
-                Text(s.status.isAirborne ? "Lands" : s.status.isFinal ? "" : "Departs").foregroundStyle(.secondary)
-                Text(statusWord(s)).foregroundStyle(tone == .neutral ? .green : tone.color)
-            }
-            .font(.caption.weight(.medium))
-        } else {
+        if phase == .upcoming && !soon {
             Text(Fmt.day(s.departure.scheduled ?? s.serviceDate, in: s.departure.airport.timeZone))
                 .font(.caption).foregroundStyle(.secondary)
+        } else {
+            let (lead, value, color) = trailingParts(s, phase: phase, now: now)
+            HStack(spacing: 4) {
+                if !lead.isEmpty { Text(lead).foregroundStyle(.secondary) }
+                Text(value).fontWeight(.semibold).foregroundStyle(color)
+            }
+            .font(.caption.weight(.medium))
         }
     }
 
-    private func statusWord(_ s: FlightSnapshot) -> String {
-        switch s.status {
-        case .canceled: return "Canceled"
-        case .diverted: return "Diverted"
-        case .arrived: return "Landed"
-        default:
-            let d = s.status.isAirborne ? s.arrival.delayMinutes : s.departure.delayMinutes
-            guard let d else { return "On Time" }
-            if d <= -5 { return "Early" }
-            return d < 5 ? "On Time" : "\(Fmt.duration(Double(d) * 60)) Late"
+    private func trailingParts(_ s: FlightSnapshot, phase: LivePhase, now: Date) -> (String, String, Color) {
+        let arrTone = Tone.punctuality(s.arrival.delayMinutes), depTone = Tone.punctuality(s.departure.delayMinutes)
+        func c(_ t: Tone) -> Color { t == .neutral ? .green : t.color }
+        switch phase {
+        case .canceled: return ("", "Canceled", .red)
+        case .diverted: return ("", "Diverted", .red)
+        case .arrived: return ("Arrived", delayWord(s.arrival.delayMinutes), c(arrTone))
+        case .inAir, .landing:
+            let left = max(0, (s.arrival.runway ?? s.arrival.best).map { $0.timeIntervalSince(now) } ?? 0)
+            return ("Landing in", Fmt.duration(max(60, left)), c(arrTone))
+        case .departed: return ("Departed", delayWord(s.departure.delayMinutes), c(depTone))
+        case .boarding: return ("Boarding", delayWord(s.departure.delayMinutes), c(depTone))
+        case .upcoming: return ("Departs", delayWord(s.departure.delayMinutes), c(depTone))
         }
+    }
+
+    private func delayWord(_ minutes: Int?) -> String {
+        guard let d = minutes else { return "On Time" }
+        if d <= -5 { return "\(Fmt.duration(Double(-d) * 60)) early" }
+        return d < 5 ? "On Time" : "\(Fmt.duration(Double(d) * 60)) late"
     }
 
     private func endpoint(_ s: FlightSnapshot, isDeparture: Bool, now: Date) -> some View {

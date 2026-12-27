@@ -28,6 +28,15 @@ enum GeoMath {
     }
 
     /// Point at `fraction` (0...1) along the great circle from a to b.
+    /// Point reached going `meters` from `start` on `bearing` (degrees from north).
+    static func destination(from start: CLLocationCoordinate2D, bearing: Double, meters: Double) -> CLLocationCoordinate2D {
+        let r = 6_371_000.0, d = meters / r, θ = bearing * .pi / 180
+        let φ1 = start.latitude * .pi / 180, λ1 = start.longitude * .pi / 180
+        let φ2 = asin(sin(φ1) * cos(d) + cos(φ1) * sin(d) * cos(θ))
+        let λ2 = λ1 + atan2(sin(θ) * sin(d) * cos(φ1), cos(d) - sin(φ1) * sin(φ2))
+        return CLLocationCoordinate2D(latitude: φ2 * 180 / .pi, longitude: (λ2 * 180 / .pi + 540).truncatingRemainder(dividingBy: 360) - 180)
+    }
+
     static func interpolate(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D, fraction f: Double) -> CLLocationCoordinate2D {
         let φ1 = a.latitude.radians, λ1 = a.longitude.radians
         let φ2 = b.latitude.radians, λ2 = b.longitude.radians

@@ -44,9 +44,14 @@ struct RootView: View {
                 if !flights.isEmpty { await FlightAlerts.requestPermission() }
                 await LiveActivities.sync(flights)
                 for f in flights where !f.isPast() { FlightAlerts.scheduleReminders(for: f) }
+                // Schedules and gates (AeroDataBox) every 30 s within each flight's
+                // own interval; the live position (adsb.lol) every 10 s while flying.
+                var tick = 0
                 while !Task.isCancelled {
-                    await FlightRefresher.refreshAll(flights)
-                    try? await Task.sleep(for: .seconds(30))
+                    if tick % 3 == 0 { await FlightRefresher.refreshAll(flights) }
+                    await LiveTracker.shared.poll(flights)
+                    tick += 1
+                    try? await Task.sleep(for: .seconds(10))
                 }
             }
     }
