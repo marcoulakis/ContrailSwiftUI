@@ -92,7 +92,7 @@ struct RootView: View {
 }
 
 /// In dark mode the glass sheet lets the bright satellite map through, so the
-/// sheet gets a near-black, almost opaque background instead. Light mode keeps
+/// sheet gets a solid black background instead. Light mode keeps
 /// the system glass.
 private struct DarkSheetBackground: ViewModifier {
     let isDark: Bool
@@ -100,12 +100,7 @@ private struct DarkSheetBackground: ViewModifier {
     func body(content: Content) -> some View {
         if isDark {
             content
-                .presentationBackground {
-                    ZStack {
-                        Rectangle().fill(.ultraThinMaterial)
-                        Color(red: 0.04, green: 0.04, blue: 0.06).opacity(0.94)
-                    }
-                }
+                .presentationBackground(Color.black)
         } else {
             content
         }
