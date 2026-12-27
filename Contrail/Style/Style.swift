@@ -176,7 +176,7 @@ struct TabHeader<Trailing: View>: View {
             trailing()
         }
         .padding(.horizontal, 20)
-        .padding(.top, 14)
+        .padding(.top, 28)
         .padding(.bottom, 6)
     }
 }
