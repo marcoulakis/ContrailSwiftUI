@@ -39,7 +39,7 @@ struct FlightDetailView: View {
         let s = flight.snapshot
         TimelineView(.periodic(from: .now, by: 20)) { ctx in
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 14) {
                     banner(s, now: ctx.date)
                     endpoint(s, isDeparture: true, now: ctx.date)
                     routeDivider(s)
@@ -59,7 +59,7 @@ struct FlightDetailView: View {
                     }
                     .padding(.vertical, 8)
                 }
-                .padding(.horizontal, 18)
+                .padding(.horizontal, 16)
                 .padding(.bottom, 30)
             }
             .safeAreaInset(edge: .top, spacing: 0) { header(s) }
@@ -124,13 +124,13 @@ struct FlightDetailView: View {
 
     private func header(_ s: FlightSnapshot) -> some View {
         HStack(spacing: 12) {
-            AirlineLogo(code: s.airlineCode, size: 40)
+            AirlineLogo(code: s.airlineCode, size: 30)
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(FlightNumber.display(s.number)) · \(dayLabel(s))".uppercased())
-                    .font(.subheadline.weight(.semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Text("\(s.departure.airport.displayCity) to \(s.arrival.airport.displayCity)")
-                    .font(.title2.weight(.bold))
+                    .font(.title3.weight(.bold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
@@ -142,23 +142,23 @@ struct FlightDetailView: View {
                 Button("Remove Flight", systemImage: "trash", role: .destructive) { confirmingDelete = true }
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(width: 44, height: 44)
+                    .font(.system(size: 14, weight: .semibold))
+                    .frame(width: 36, height: 36)
                     .glassCircle()
             }
             .accessibilityLabel("More")
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(width: 44, height: 44)
+                    .font(.system(size: 14, weight: .semibold))
+                    .frame(width: 36, height: 36)
                     .glassCircle()
             }
             .accessibilityLabel("Close")
         }
         .foregroundStyle(.primary)
         .padding(.horizontal, 18)
-        .padding(.top, 14)
-        .padding(.bottom, 12)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
         .background(.bar)
         .overlay(alignment: .bottom) { Divider() }
     }
@@ -168,15 +168,15 @@ struct FlightDetailView: View {
         let color = tone == .neutral ? Color.green : tone.color
         let (title, detail) = bannerText(s, now: now)
         return VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.title3.weight(.bold))
-            if let detail { Text(detail).font(.body.weight(.medium)).opacity(0.85) }
+            Text(title).font(.headline)
+            if let detail { Text(detail).font(.subheadline.weight(.medium)).opacity(0.85) }
         }
         .foregroundStyle(color)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
-        .padding(.vertical, 16)
-        .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(color.opacity(0.35)))
+        .padding(.vertical, 12)
+        .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(color.opacity(0.35)))
         .padding(.top, 14)
     }
 
@@ -220,7 +220,7 @@ struct FlightDetailView: View {
             NavigationLink(value: SearchRoute.airport(e.airport.code)) {
                 HStack(spacing: 8) {
                     DirectionBadge(isDeparture: isDeparture, tint: .primary)
-                    Text("\(e.airport.code) · \(e.airport.name)").font(.headline).lineLimit(1)
+                    Text("\(e.airport.code) · \(e.airport.name)").font(.subheadline.weight(.semibold)).lineLimit(1)
                     Image(systemName: "chevron.right").font(.subheadline.weight(.bold)).foregroundStyle(.secondary)
                 }
             }
@@ -228,7 +228,7 @@ struct FlightDetailView: View {
 
             HStack(alignment: .center) {
                 Text(Fmt.time(e.best, in: tz))
-                    .font(.system(size: 56, weight: .semibold, design: .rounded))
+                    .font(.system(size: 40, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(timeColor)
                     .lineLimit(1)
@@ -252,7 +252,7 @@ struct FlightDetailView: View {
                 Text("·").foregroundStyle(.secondary)
                 Text("\(verb) \(Fmt.relative(e.runway ?? e.best, now: now))").foregroundStyle(.secondary)
             }
-            .font(.body.weight(.medium))
+            .font(.subheadline.weight(.medium))
 
             if let sched = e.scheduled, let best = e.best, abs(best.timeIntervalSince(sched)) >= 60 {
                 Text("Planned \(Fmt.time(sched, in: tz))").font(.subheadline).strikethrough().foregroundStyle(.secondary)
@@ -288,7 +288,7 @@ struct FlightDetailView: View {
             Button { draft = flight.confirmationCode; editingField = .booking } label: {
                 Card(padding: 18) {
                     HStack {
-                        Image(systemName: "ticket.fill").font(.title2)
+                        Image(systemName: "ticket.fill").font(.title3)
                         Spacer()
                         if flight.confirmationCode.isEmpty {
                             Button("PASTE") {
@@ -311,7 +311,7 @@ struct FlightDetailView: View {
             }
             Button { draft = flight.seat; editingField = .seat } label: {
                 Card(padding: 18) {
-                    Image(systemName: "carseat.right.fill").font(.title2).frame(height: 32)
+                    Image(systemName: "carseat.right.fill").font(.title3).frame(height: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Seat").font(.headline)
                         Text(flight.seat.isEmpty ? "Tap to add" : [flight.seat, flight.cabin].filter { !$0.isEmpty }.joined(separator: " · "))
@@ -331,14 +331,14 @@ struct FlightDetailView: View {
                 Card {
                     HStack(alignment: .center) {
                         VStack(alignment: .leading, spacing: 10) {
-                            Image(systemName: "figure.walk.departure").font(.title)
-                            Text("Leave for the Airport").font(.title3.weight(.bold))
+                            Image(systemName: "figure.walk.departure").font(.title3)
+                            Text("Leave for the Airport").font(.headline)
                             Text("Travel time and when to head out").font(.subheadline).foregroundStyle(.secondary)
                         }
                         Spacer()
                         ZStack {
-                            Circle().fill(Color.accentColor.opacity(0.25)).frame(width: 60, height: 60)
-                            ThemedPlane(size: 34, heading: 90)
+                            Circle().fill(Color.accentColor.opacity(0.25)).frame(width: 46, height: 46)
+                            ThemedPlane(size: 26, heading: 90)
                         }
                     }
                 }
@@ -395,7 +395,7 @@ struct FlightDetailView: View {
 
     private func timeRow(_ title: String, _ planned: String?, _ latestTitle: String, _ latest: String?, _ color: Color) -> some View {
         HStack(alignment: .center) {
-            Text(title).font(.body.weight(.medium))
+            Text(title).font(.subheadline.weight(.medium))
             Spacer()
             timeColumn("Planned", planned ?? "—", .primary)
             timeColumn(latestTitle, latest ?? "—", latest == nil ? .secondary : color)
@@ -405,9 +405,9 @@ struct FlightDetailView: View {
     private func timeColumn(_ title: String, _ value: String, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.caption.weight(.medium)).foregroundStyle(.secondary)
-            Text(value).font(.body.weight(.medium)).monospacedDigit().foregroundStyle(color)
+            Text(value).font(.subheadline.weight(.medium)).monospacedDigit().foregroundStyle(color)
         }
-        .frame(width: 92, alignment: .leading)
+        .frame(width: 80, alignment: .leading)
     }
 
     // MARK: Airline, route history
@@ -416,9 +416,9 @@ struct FlightDetailView: View {
         let entry = s.airline.iata.flatMap(Directory.airline(iata:))
         return Card {
             HStack(spacing: 14) {
-                AirlineLogo(code: s.airlineCode, size: 48)
+                AirlineLogo(code: s.airlineCode, size: 36)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(entry?.name ?? (s.airline.name.isEmpty ? s.airlineCode : s.airline.name)).font(.title2.weight(.bold))
+                    Text(entry?.name ?? (s.airline.name.isEmpty ? s.airlineCode : s.airline.name)).font(.title3.weight(.bold))
                     if let alliance = entry?.alliance { Text(alliance).font(.subheadline.weight(.medium)).foregroundStyle(.secondary) }
                 }
             }
@@ -433,7 +433,7 @@ struct FlightDetailView: View {
     private func codeColumn(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-            Text(value).font(.title3.weight(.medium))
+            Text(value).font(.body.weight(.medium))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -499,9 +499,9 @@ struct FlightDetailView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Your Plane").font(.title2.weight(.bold))
+                    Text("Your Plane").font(.title3.weight(.bold))
                     let line = [aircraft?.model ?? s.aircraftModel, s.registration].compactMap { $0 }.joined(separator: " · ")
-                    if !line.isEmpty { Text(line).font(.title3.weight(.medium)).foregroundStyle(.white.opacity(0.75)) }
+                    if !line.isEmpty { Text(line).font(.subheadline.weight(.medium)).foregroundStyle(.white.opacity(0.75)) }
                     if let a = aircraft, let first = a.firstFlight {
                         Text("In service since \(first.formatted(.dateTime.month(.abbreviated).year()))\(a.ageYears.map { " · \(Int($0.rounded())) years old" } ?? "")")
                             .font(.subheadline.weight(.medium)).foregroundStyle(.white.opacity(0.6))
@@ -511,7 +511,7 @@ struct FlightDetailView: View {
                 ProTag()
             }
             ProGate(pitch: "See the plane's age and where it's flying in from before your flight.") {
-                PlaneIcon(theme: .classic, size: 110, heading: 90)
+                PlaneIcon(theme: .classic, size: 80, heading: 90)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)
                 if let inbound {
@@ -530,9 +530,9 @@ struct FlightDetailView: View {
                                startPoint: .top, endPoint: .bottom)
                 StarField()
             }
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color(.separator)))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color(.separator)))
     }
 
     private func inboundTimeline(_ s: FlightSnapshot, _ leg: InboundLeg) -> some View {
@@ -564,13 +564,13 @@ struct FlightDetailView: View {
 
     private func conditionsSection(_ s: FlightSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Airports Right Now").font(.title2.weight(.bold)).padding(.top, 8)
+            Text("Airports Right Now").font(.title3.weight(.bold)).padding(.top, 8)
             airportConditions(s.departure.airport, conditions: depConditions, weather: depWeather, isDeparture: true)
             airportConditions(s.arrival.airport, conditions: arrConditions, weather: arrWeather, isDeparture: false)
             if let change = timeZoneChange(s) {
                 Card {
                     HStack(spacing: 16) {
-                        Image(systemName: "clock.arrow.2.circlepath").font(.title)
+                        Image(systemName: "clock.arrow.2.circlepath").font(.title3)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(change.title).font(.headline)
                             Text(change.detail).font(.subheadline).foregroundStyle(.secondary)
@@ -589,13 +589,13 @@ struct FlightDetailView: View {
         return VStack(spacing: 0) {
             NavigationLink(value: SearchRoute.airport(airport.code)) {
                 HStack {
-                    Circle().fill(dot).frame(width: 14, height: 14).padding(5).background(dot.opacity(0.2), in: Circle())
-                    Text(airport.code).font(.title3.weight(.semibold))
+                    Circle().fill(dot).frame(width: 10, height: 10).padding(4).background(dot.opacity(0.2), in: Circle())
+                    Text(airport.code).font(.headline)
                     Image(systemName: "chevron.right").font(.subheadline.weight(.bold)).foregroundStyle(.secondary)
                     Spacer()
                     Text(trouble ? "Disruptions" : minor ? "Some delays" : "Running smoothly").foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, 20).padding(.vertical, 14)
+                .padding(.horizontal, 16).padding(.vertical, 10)
             }
             .buttonStyle(.plain)
             Divider()
@@ -607,23 +607,23 @@ struct FlightDetailView: View {
                              detail: "\(Int(weather.temperatureC.rounded()))°C, \(weather.summary.lowercased())")
             }
         }
-        .background(Color(.secondarySystemBackground).opacity(0.35), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color(.separator)))
+        .background(Color(.secondarySystemBackground).opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color(.separator)))
     }
 
     private func conditionRow(symbol: String, multicolor: Bool, title: String, detail: String) -> some View {
         HStack(spacing: 16) {
             Image(systemName: symbol)
                 .symbolRenderingMode(multicolor ? .multicolor : .monochrome)
-                .font(.title2)
-                .frame(width: 36)
+                .font(.title3)
+                .frame(width: 30)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline)
                 Text(detail).font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer()
         }
-        .padding(.horizontal, 20).padding(.vertical, 14)
+        .padding(.horizontal, 16).padding(.vertical, 10)
     }
 
     private func delayLine(_ minutes: Int?, isDeparture: Bool) -> String {

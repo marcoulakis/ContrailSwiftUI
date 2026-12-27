@@ -98,23 +98,23 @@ struct FlightRow: View {
     var body: some View {
         let s = flight.snapshot
         TimelineView(.periodic(from: .now, by: 30)) { ctx in
-            HStack(alignment: .center, spacing: 16) {
+            HStack(alignment: .center, spacing: 12) {
                 countdown(s, now: ctx.date)
-                    .frame(width: 72)
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
-                        AirlineLogo(code: s.airlineCode, size: 20)
-                        Text(FlightNumber.display(s.number)).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                    .frame(width: 58)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        AirlineLogo(code: s.airlineCode, size: 16)
+                        Text(FlightNumber.display(s.number)).font(.caption.weight(.medium)).foregroundStyle(.secondary)
                         Spacer(minLength: 4)
                         trailingStatus(s, now: ctx.date)
                     }
                     (Text(s.departure.airport.displayCity).fontWeight(.semibold)
                      + Text(" to ").foregroundStyle(.secondary)
                      + Text(s.arrival.airport.displayCity).fontWeight(.semibold))
-                        .font(.title3)
+                        .font(.body)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                    HStack(spacing: 14) {
+                    HStack(spacing: 10) {
                         endpoint(s, isDeparture: true, now: ctx.date)
                         endpoint(s, isDeparture: false, now: ctx.date)
                     }
@@ -132,9 +132,9 @@ struct FlightRow: View {
         let target = s.status.isAirborne ? (s.arrival.runway ?? s.arrival.best) : (s.departure.best ?? s.serviceDate)
         let (value, unit) = Self.countdownParts(to: target, now: now, status: s.status)
         return VStack(spacing: 0) {
-            Text(value).font(.system(size: 38, weight: .semibold, design: .rounded)).monospacedDigit()
+            Text(value).font(.system(size: 28, weight: .semibold, design: .rounded)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.5)
-            Text(unit).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Text(unit).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
         }
     }
 
@@ -162,10 +162,10 @@ struct FlightRow: View {
                 Text(s.status.isAirborne ? "Lands" : s.status.isFinal ? "" : "Departs").foregroundStyle(.secondary)
                 Text(statusWord(s)).foregroundStyle(tone == .neutral ? .green : tone.color)
             }
-            .font(.subheadline.weight(.medium))
+            .font(.caption.weight(.medium))
         } else {
             Text(Fmt.day(s.departure.scheduled ?? s.serviceDate, in: s.departure.airport.timeZone))
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -194,7 +194,7 @@ struct FlightRow: View {
                 .foregroundStyle(live ? color : .primary)
                 .monospacedDigit()
         }
-        .font(.subheadline.weight(.medium))
+        .font(.caption.weight(.medium))
     }
 }
 

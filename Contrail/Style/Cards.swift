@@ -12,17 +12,17 @@ import SwiftUI
 struct Card<Content: View, Accessory: View>: View {
     var title: String?
     var subtitle: String?
-    var padding: CGFloat = 20
+    var padding: CGFloat = 16
     @ViewBuilder var accessory: () -> Accessory
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             if title != nil || subtitle != nil {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 4) {
-                        if let title { Text(title).font(.title2.weight(.bold)) }
-                        if let subtitle { Text(subtitle).font(.subheadline.weight(.medium)).foregroundStyle(.secondary) }
+                        if let title { Text(title).font(.headline) }
+                        if let subtitle { Text(subtitle).font(.caption.weight(.medium)).foregroundStyle(.secondary) }
                     }
                     Spacer(minLength: 8)
                     accessory()
@@ -32,13 +32,13 @@ struct Card<Content: View, Accessory: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(padding)
-        .background(Color(.secondarySystemBackground).opacity(0.35), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color(.separator), lineWidth: 1))
+        .background(Color(.secondarySystemBackground).opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color(.separator), lineWidth: 1))
     }
 }
 
 extension Card where Accessory == EmptyView {
-    init(title: String? = nil, subtitle: String? = nil, padding: CGFloat = 20, @ViewBuilder content: @escaping () -> Content) {
+    init(title: String? = nil, subtitle: String? = nil, padding: CGFloat = 16, @ViewBuilder content: @escaping () -> Content) {
         self.init(title: title, subtitle: subtitle, padding: padding, accessory: { EmptyView() }, content: content)
     }
 }
@@ -50,13 +50,13 @@ struct InfoChip: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            if let symbol { Image(systemName: symbol).font(.system(size: 20, weight: .heavy)) }
-            Text(value ?? "--").font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
+            if let symbol { Image(systemName: symbol).font(.system(size: 13, weight: .heavy)) }
+            Text(value ?? "--").font(.system(size: 20, weight: .bold, design: .rounded)).monospacedDigit()
         }
         .foregroundStyle(.black)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 6)
-        .background(Color.yellow, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(Color.yellow, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
@@ -69,8 +69,8 @@ struct StatColumn: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-            Label(value, systemImage: symbol).font(.title3.weight(.medium)).labelStyle(.titleAndIcon)
+            Text(title).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+            Label(value, systemImage: symbol).font(.subheadline.weight(.medium)).labelStyle(.titleAndIcon)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -83,9 +83,9 @@ struct DirectionBadge: View {
 
     var body: some View {
         Image(systemName: isDeparture ? "arrow.up.right" : "arrow.down.right")
-            .font(.system(size: 10, weight: .black))
+            .font(.system(size: 8, weight: .black))
             .foregroundStyle(Color(.systemBackground))
-            .frame(width: 20, height: 20)
+            .frame(width: 16, height: 16)
             .background(tint, in: Circle())
     }
 }
