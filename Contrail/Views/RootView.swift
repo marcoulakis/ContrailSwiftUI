@@ -2,8 +2,9 @@
 //  RootView.swift
 //  Contrail
 //
-//  A full-screen map with a persistent bottom sheet, the sheet holding the
-//  flight list and pushing flight details.
+//  Native TabView: My Flights, Logbook, and a Search tab. On iOS 26+ the tab
+//  bar is Liquid Glass, Search is the separate round glass button, the bar
+//  minimizes on scroll, and a live flight rides above it as an accessory.
 //
 
 import SwiftUI
@@ -11,34 +12,17 @@ import SwiftData
 
 struct RootView: View {
     @Environment(AppState.self) private var appState
-    @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \TrackedFlight.departureDate) private var flights: [TrackedFlight]
 
     var body: some View {
-        @Bindable var appState = appState
-
-        FlightMapView(flights: mapFlights, focused: focusedFlight)
-            .ignoresSafeArea()
-            .sheet(isPresented: .constant(true)) {
-                FlightSheet()
-                    .presentationDetents([AppState.collapsedDetent, .medium, .large], selection: $appState.detent)
-                    .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-                    .presentationCornerRadius(CT.Radius.sheet)
-                    .presentationBackground(CT.Palette.background)
-                    .interactiveDismissDisabled()
-            }
+        tabs
+            .sheet(isPresented: Bindable(appState).showingSettings) { SettingsView() }
             #if DEBUG
-            .onAppear {
-                if CommandLine.arguments.contains("-openFirst") {
-                    appState.selectedFlightKey = flights.first { !$0.isPast() }?.key
-                    appState.detent = .large
-                }
-            }
+            .onAppear(perform: applyDebugArguments)
             #endif
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }
-                // Periodic background-of-the-UI refresh while the app is open.
                 while !Task.isCancelled {
                     await FlightRefresher.refreshAll(flights)
                     try? await Task.sleep(for: .seconds(30))
@@ -46,66 +30,96 @@ struct RootView: View {
             }
     }
 
-    private var focusedFlight: TrackedFlight? {
-        flights.first { $0.key == appState.selectedFlightKey }
+    @ViewBuilder
+    private var tabs: some View {
+        @Bindable var appState = appState
+        if #available(iOS 18.0, *) {
+            TabView(selection: $appState.selectedTab) {
+                Tab("My Flights", systemImage: "airplane", value: AppTab.flights) { MyFlightsView() }
+                Tab("Logbook", systemImage: "book.closed", value: AppTab.logbook) { LogbookView() }
+                Tab("Search", systemImage: "magnifyingglass", value: AppTab.search, role: .search) { SearchFlightsView() }
+            }
+            .modifier(LiquidGlassTabBar(liveFlight: liveFlight) { appState.open($0) })
+        } else {
+            TabView(selection: $appState.selectedTab) {
+                MyFlightsView().tabItem { Label("My Flights", systemImage: "airplane") }.tag(AppTab.flights)
+                LogbookView().tabItem { Label("Logbook", systemImage: "book.closed") }.tag(AppTab.logbook)
+                SearchFlightsView().tabItem { Label("Search", systemImage: "magnifyingglass") }.tag(AppTab.search)
+            }
+        }
     }
 
-    /// With nothing selected the map follows the tab: active trips, or every route flown.
-    private var mapFlights: [TrackedFlight] {
-        if let focusedFlight { return [focusedFlight] }
-        switch appState.selectedTab {
-        case .flights: return flights.filter { !$0.isPast() }
-        case .logbook: return flights.filter { $0.isPast() }
+    /// The flight to surface above the tab bar: airborne first, else the next one leaving soon.
+    private var liveFlight: TrackedFlight? {
+        let current = flights.filter { $0.isCurrent() }
+        return current.first { $0.snapshot.status.isAirborne } ?? current.first
+    }
+
+    #if DEBUG
+    private func applyDebugArguments() {
+        let args = CommandLine.arguments
+        if args.contains("-logbook") { appState.selectedTab = .logbook }
+        if args.contains("-openSearch") { appState.selectedTab = .search }
+        if args.contains("-openFirst"), let key = flights.first(where: { !$0.isPast() })?.key { appState.open(key) }
+    }
+    #endif
+}
+
+/// iOS 26 tab bar behaviors, applied only where available.
+private struct LiquidGlassTabBar: ViewModifier {
+    let liveFlight: TrackedFlight?
+    let open: (String) -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.1, *) {
+            content
+                .tabBarMinimizeBehavior(.onScrollDown)
+                .tabViewBottomAccessory(isEnabled: liveFlight != nil) {
+                    if let liveFlight { LiveFlightAccessory(flight: liveFlight) { open(liveFlight.key) } }
+                }
+        } else if #available(iOS 26.0, *) {
+            content.tabBarMinimizeBehavior(.onScrollDown)
+        } else {
+            content
         }
     }
 }
 
-/// The sheet: one navigation stack per tab, with the tab bar pinned to the bottom.
-struct FlightSheet: View {
-    @Environment(AppState.self) private var appState
-    @Query(sort: \TrackedFlight.departureDate) private var flights: [TrackedFlight]
+/// Compact "now flying" strip shown above the tab bar.
+private struct LiveFlightAccessory: View {
+    let flight: TrackedFlight
+    let action: () -> Void
 
     var body: some View {
-        @Bindable var appState = appState
-
-        Group {
-            switch appState.selectedTab {
-            case .flights:
-                NavigationStack(path: selectionPath) {
-                    FlightListView().navigationDestination(for: String.self, destination: detail)
+        let s = flight.snapshot
+        Button(action: action) {
+            TimelineView(.periodic(from: .now, by: 30)) { ctx in
+                HStack(spacing: 10) {
+                    Image(systemName: s.status.isAirborne ? "airplane" : "airplane.departure")
+                        .foregroundStyle(Tone.status(s).color)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("\(FlightNumber.display(s.number))  \(s.departure.airport.code) → \(s.arrival.airport.code)")
+                            .font(.subheadline.weight(.semibold))
+                        Text(s.status.isAirborne
+                             ? "Lands \(Fmt.relative(s.arrival.best, now: ctx.date))"
+                             : "Departs \(Fmt.relative(s.departure.best, now: ctx.date))")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if s.status.isAirborne {
+                        Gauge(value: s.progress(at: ctx.date)) { EmptyView() }
+                            .gaugeStyle(.accessoryCircularCapacity)
+                            .tint(Tone.status(s).color)
+                            .scaleEffect(0.55)
+                            .frame(width: 30, height: 30)
+                    }
                 }
-            case .logbook:
-                NavigationStack(path: selectionPath) {
-                    LogbookView().navigationDestination(for: String.self, destination: detail)
-                }
+                .padding(.horizontal, 14)
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if appState.selectedFlightKey == nil {
-                CTTabBar(selection: $appState.selectedTab) { appState.showingAddFlight = true }
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
-        .animation(CT.Motion.standard, value: appState.selectedFlightKey == nil)
-        .sheet(isPresented: $appState.showingAddFlight) { AddFlightView() }
-        .sheet(isPresented: $appState.showingSettings) { SettingsView() }
-    }
-
-    @ViewBuilder
-    private func detail(_ key: String) -> some View {
-        if let flight = flights.first(where: { $0.key == key }) {
-            FlightDetailView(flight: flight)
-        } else {
-            ContentUnavailableView("Flight removed", systemImage: "airplane.slash")
-        }
-    }
-
-    /// Keeps the navigation path and the map focus in sync.
-    private var selectionPath: Binding<[String]> {
-        Binding(
-            get: { appState.selectedFlightKey.map { [$0] } ?? [] },
-            set: { appState.selectedFlightKey = $0.last }
-        )
+        .buttonStyle(.plain)
+        .accessibilityLabel("Open live flight")
     }
 }
 

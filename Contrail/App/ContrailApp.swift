@@ -46,21 +46,21 @@ struct ContrailApp: App {
     #endif
 }
 
-/// UI state shared between the map and the sheet.
+/// UI state shared across tabs.
 @Observable
 final class AppState {
-    static let collapsedDetent: PresentationDetent = .height(210)
-
-    var selectedFlightKey: String?
-    var detent: PresentationDetent = .medium
-    var showingAddFlight = false
-    var showingSettings = false
     var selectedTab: AppTab = .flights
+    /// Navigation path of the My Flights tab (flight keys).
+    var flightsPath: [String] = []
+    var showingSettings = false
+
+    /// Jump to a flight's detail from anywhere (search, live accessory).
+    func open(_ key: String) {
+        selectedTab = .flights
+        flightsPath = [key]
+    }
 }
 
-enum AppTab: String, CaseIterable, Identifiable {
-    case flights, logbook
-    var id: String { rawValue }
-    var title: String { self == .flights ? "My Flights" : "Logbook" }
-    var icon: String { self == .flights ? "airplane" : "book.closed.fill" }
+enum AppTab: Hashable {
+    case flights, logbook, search
 }

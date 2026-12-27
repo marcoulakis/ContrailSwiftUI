@@ -54,15 +54,8 @@ enum Fmt {
     }
 }
 
-/// Legacy aliases onto the design system (see DesignSystem/Tokens.swift).
+/// Shorthand for status colors (see Style/Style.swift).
 enum Theme {
-    static let route = CT.Palette.route
-    static let routeHalo = CT.Palette.routeHalo
-    static let onTime = CT.Palette.onTime
-    static let minorDelay = CT.Palette.minorDelay
-    static let majorDelay = CT.Palette.majorDelay
-    static let canceled = CT.Palette.canceled
-
     static func punctuality(_ minutes: Int?) -> Color { Tone.punctuality(minutes).color }
     static func status(_ snapshot: FlightSnapshot) -> Color { Tone.status(snapshot).color }
 }

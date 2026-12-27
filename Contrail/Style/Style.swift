@@ -1,0 +1,144 @@
+//
+//  Style.swift
+//  Contrail
+//
+//  Contrail follows the Apple Human Interface Guidelines: system colors,
+//  Dynamic Type text styles, grouped lists and Liquid Glass on iOS 26+.
+//  This file holds the few app-specific pieces built on top of that.
+//
+
+import SwiftUI
+
+/// The meaning a status carries, mapped onto Apple system colors.
+enum Tone {
+    case onTime, minorDelay, majorDelay, canceled, accent, neutral
+
+    var color: Color {
+        switch self {
+        case .onTime: .green
+        case .minorDelay: .orange
+        case .majorDelay: .red
+        case .canceled: .red
+        case .accent: .accentColor
+        case .neutral: .secondary
+        }
+    }
+
+    /// Under 15 min late is on time, under 45 min a minor delay, otherwise major.
+    static func punctuality(_ minutes: Int?) -> Tone {
+        guard let minutes else { return .neutral }
+        if minutes < 15 { return .onTime }
+        if minutes < 45 { return .minorDelay }
+        return .majorDelay
+    }
+
+    static func status(_ s: FlightSnapshot) -> Tone {
+        switch s.status {
+        case .canceled, .diverted: return .canceled
+        case .arrived: return punctuality(s.arrival.delayMinutes)
+        case .unknown: return .neutral
+        default: return punctuality(s.status.isAirborne ? s.arrival.delayMinutes : s.departure.delayMinutes)
+        }
+    }
+}
+
+/// Status text in its tone color, e.g. "On Time", "Delayed 25m".
+struct StatusBadge: View {
+    let snapshot: FlightSnapshot
+
+    var body: some View {
+        let tone = Tone.status(snapshot)
+        Text(text)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(tone.color)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(tone.color.opacity(0.15), in: Capsule())
+    }
+
+    private var text: String {
+        let s = snapshot
+        if !s.status.isFinal, !s.status.isAirborne, let d = s.departure.delayMinutes, d >= 5 {
+            return "Delayed \(Fmt.duration(Double(d) * 60))"
+        }
+        return s.status.label
+    }
+}
+
+/// Rounded-square mark with the airline code (no third-party logos).
+struct AirlineMark: View {
+    let code: String
+    var size: CGFloat = 40
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
+            .fill(Color(.tertiarySystemFill))
+            .frame(width: size, height: size)
+            .overlay(
+                Text(code)
+                    .font(.system(size: size * 0.34, weight: .bold, design: .rounded))
+                    .foregroundStyle(.secondary)
+            )
+            .accessibilityHidden(true)
+    }
+}
+
+/// The airline's logo, loaded from a public airline-logo CDN, with the code
+/// mark as placeholder and offline fallback.
+struct AirlineLogo: View {
+    let code: String
+    var size: CGFloat = 40
+
+    /// Single place to change the logo source.
+    static func url(for code: String, pixels: Int = 120) -> URL? {
+        URL(string: "https://pics.avs.io/\(pixels)/\(pixels)/\(code.uppercased()).png")
+    }
+
+    var body: some View {
+        AsyncImage(url: Self.url(for: code)) { phase in
+            if let image = phase.image {
+                image
+                    .resizable()
+                    .scaledToFit()
+                    .padding(size * 0.12)
+                    .frame(width: size, height: size)
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous).stroke(Color(.separator), lineWidth: 0.5))
+            } else {
+                AirlineMark(code: code, size: size)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Country flag in a circle, for airport rows.
+struct AirportFlag: View {
+    let airport: AirportInfo
+    var size: CGFloat = 40
+
+    var body: some View {
+        Text(airport.flag)
+            .font(.system(size: size * 0.62))
+            .frame(width: size, height: size)
+            .background(Color(.tertiarySystemFill), in: Circle())
+            .accessibilityHidden(true)
+    }
+}
+
+extension FlightSnapshot {
+    var airlineCode: String { airline.iata ?? String(FlightNumber.display(number).prefix(2)) }
+}
+
+extension View {
+    /// Liquid Glass capsule on iOS 26+, regular material before that.
+    @ViewBuilder
+    func glassCapsule() -> some View {
+        if #available(iOS 26.0, *) {
+            glassEffect(.regular, in: .capsule)
+        } else {
+            background(.regularMaterial, in: Capsule())
+        }
+    }
+}

@@ -166,3 +166,31 @@ final class SimulatorAndStatsTests: XCTestCase {
         XCTAssertEqual(match?.departure.airport.code, "AAA")
     }
 }
+
+final class DirectorySearchTests: XCTestCase {
+    func testAirlineCodeFindsAirline() {
+        XCTAssertEqual(Directory.search("IB").airlines.first?.name, "Iberia")
+        XCTAssertEqual(Directory.search("la").airlines.first?.iata, "LA")
+        XCTAssertEqual(Directory.search("IBE").airlines.first?.iata, "IB")
+    }
+
+    func testNameSearchIgnoresAccents() {
+        XCTAssertTrue(Directory.search("aeromexico").airlines.contains { $0.iata == "AM" })
+        XCTAssertTrue(Directory.search("sao paulo").airports.contains { $0.iata == "GRU" })
+    }
+
+    func testFlightNumberSurfacesAirline() {
+        let r = Directory.search("IB3166")
+        XCTAssertEqual(r.flightNumber, "IB3166")
+        XCTAssertEqual(r.airlines.first?.iata, "IB")
+    }
+
+    func testAirportCode() {
+        XCTAssertEqual(Directory.search("MAD").airports.first?.city, "Madrid")
+        XCTAssertNil(Directory.search("MAD").flightNumber)
+    }
+
+    func testFlagEmoji() {
+        XCTAssertEqual(AirportInfo(iata: "MAD", name: "", countryCode: "ES").flag, "🇪🇸")
+    }
+}

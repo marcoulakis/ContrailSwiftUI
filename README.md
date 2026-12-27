@@ -10,13 +10,15 @@ This started as a fork of [chrisfree/flightySwiftUI](https://github.com/chrisfre
 - **Add a flight**: search by flight number and local departure date, then pick the leg
 - **Flight detail**: status banner, scheduled vs. revised times with the delay, terminal/gate/baggage belt, times in airport-local zones, in-flight progress (altitude, speed, heading), aircraft type and registration
 - **Seat & booking**: seat, cabin, confirmation code, notes
-- **Logbook**: distance, hours aloft, airports, countries, airlines, on-time rate, average delay, records, top routes and aircraft, filtered by year
+- **Logbook** tab: distance, hours aloft, airports, countries, airlines, on-time rate, average delay, records, top routes and aircraft, filtered by year
 - **Auto-refresh**: spends the API quota carefully (every 10 min around the flight, hourly within 24 h, otherwise twice a day)
 - Sharing, pull to refresh, swipe to delete, miles/km setting
 
-## Design system
+## Interface
 
-Every color, type style, spacing step and radius lives in `Contrail/DesignSystem/Tokens.swift` (light and dark). Screens are built from the components in `Components.swift`. To see every token and component in one place, open **Settings → Design system** in the app.
+Contrail follows Apple's Human Interface Guidelines: a native `TabView` (My Flights, Logbook and a Search tab), grouped lists, system colors and Dynamic Type. On iOS 26 and later the tab bar uses Liquid Glass, Search becomes the separate round button, the bar shrinks as you scroll, and the flight in progress appears as an accessory above the tab bar.
+
+Search takes airline names or codes (with logos), airports (with country flags) and flight numbers. Airline logos load from `pics.avs.io` (see `AirlineLogo.url(for:)`), and the airline code is shown instead when a logo can't be fetched.
 
 ## Flight data
 
@@ -43,7 +45,7 @@ Contrail/
   App/         entry point, shared UI state
   Models/      FlightSnapshot (provider-neutral), TrackedFlight (SwiftData), FlightStats
   Services/    providers (AeroDataBox, simulator), refresh policy, Keychain
-  DesignSystem/ tokens (color, type, spacing, radius), components, catalog
+  Style/       status colors, badges, airline logo, glass helpers
   Views/       map, list, add, detail, logbook, settings
   Utilities/   geo math, formatting/theme, preview data
 ContrailTests/ decoding, geo, stats, matching
