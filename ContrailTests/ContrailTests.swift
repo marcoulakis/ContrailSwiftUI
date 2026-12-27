@@ -319,3 +319,26 @@ final class InsightsTests: XCTestCase {
         XCTAssertEqual(FlightRow.countdownParts(to: now.addingTimeInterval(5 * 3600), now: now, status: .scheduled).0, "5")
     }
 }
+
+final class AddFlightTests: XCTestCase {
+    func testDayParser() {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Europe/Madrid")!
+        let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 27, hour: 12))!   // Sunday
+        let br = Locale(identifier: "pt_BR")
+        func p(_ s: String) -> DateComponents? {
+            DayParser.parse(s, now: now, calendar: cal, locale: br).map { cal.dateComponents([.year, .month, .day], from: $0) }
+        }
+        XCTAssertEqual(p("amanhã"), DateComponents(year: 2026, month: 12, day: 28))
+        XCTAssertEqual(p("Tuesday"), DateComponents(year: 2026, month: 12, day: 29))
+        XCTAssertEqual(p("sexta"), DateComponents(year: 2027, month: 1, day: 1))
+        XCTAssertEqual(p("10/5"), DateComponents(year: 2027, month: 5, day: 10))
+        XCTAssertEqual(p("29/12"), DateComponents(year: 2026, month: 12, day: 29))
+        XCTAssertNil(p("banana"))
+    }
+
+    func testCalendarFlightNumbers() {
+        XCTAssertEqual(CalendarImporter.flightNumbers(in: "Flight to Athens (A3 701)"), ["A3701"])
+        XCTAssertEqual(CalendarImporter.flightNumbers(in: "Voo IB-3166 e depois LA8084"), ["IB3166", "LA8084"])
+        XCTAssertEqual(CalendarImporter.flightNumbers(in: "Meeting room AB 12"), [])
+    }
+}

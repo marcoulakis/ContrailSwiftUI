@@ -14,6 +14,11 @@ import MapKit
 struct SearchFlightsView: View {
     @State private var query = ""
     @State private var path: [SearchRoute] = []
+    @State private var importingCalendar = false
+    @FocusState private var searchFocused: Bool
+
+    /// Long-running real flight numbers for "Surprise Me".
+    private let surprises = ["QF1", "SQ22", "EK215", "LA8084", "IB6251", "TP82", "BA15", "AF6", "LH400", "TK1", "QR701", "NZ1", "CX888", "JL5", "AA100", "UA1"]
 
     private let popularAirlines = ["LA", "G3", "AD", "IB", "TP", "UA", "AA", "LH"]
     private let popularAirports = ["GRU", "GIG", "MAD", "LIS", "JFK", "MIA"]
@@ -25,6 +30,15 @@ struct SearchFlightsView: View {
             List {
                 if query.trimmingCharacters(in: .whitespaces).isEmpty {
                     Section {
+                        NavigationLink(value: SearchRoute.route) {
+                            Label("By Route", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                        }
+                        Button { searchFocused = true } label: {
+                            Label("By Flight Number", systemImage: "number")
+                        }
+                        .foregroundStyle(.primary)
+                    }
+                    Section {
                         ForEach(popularAirlines.compactMap(Directory.airline(iata:))) { airlineRow($0) }
                     } header: {
                         Text("Popular Airlines")
@@ -34,6 +48,15 @@ struct SearchFlightsView: View {
                     Section("Popular Airports") {
                         ForEach(popularAirports.compactMap { code in Directory.airports.first { $0.iata == code } }, id: \.iata) { airportRow($0) }
                     }
+                    Section("More Ways to Add") {
+                        Button { importingCalendar = true } label: {
+                            moreRow("From Calendar", "Finds flight numbers in your events, on this iPhone", "calendar.badge.plus")
+                        }
+                        Button { path.append(.flight(surprises.randomElement()!)) } label: {
+                            moreRow("Surprise Me", "Follow a random long-haul flight", "dice.fill")
+                        }
+                    }
+                    .foregroundStyle(.primary)
                 } else {
                     if let number = results.flightNumber {
                         Section("Flight") {
@@ -71,7 +94,8 @@ struct SearchFlightsView: View {
             }
             .navigationTitle("Search")
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: "Airline, airport or flight number")
+                        prompt: "Iberia, MAD or IB3166")
+            .modifier(SearchFocus(focused: $searchFocused))
             .textInputAutocapitalization(.characters)
             .autocorrectionDisabled()
             .onSubmit(of: .search) {
@@ -81,7 +105,19 @@ struct SearchFlightsView: View {
                 switch route {
                 case .flight(let number): FlightLookupView(number: number)
                 case .airport(let code): AirportView(code: code)
+                case .route: RouteSearchView()
                 }
+            }
+            .sheet(isPresented: $importingCalendar) { CalendarImportView() }
+        }
+    }
+
+    private func moreRow(_ title: String, _ detail: String, _ symbol: String) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: symbol).font(.title3).frame(width: 30)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.body.weight(.medium))
+                Text(detail).font(.subheadline).foregroundStyle(.secondary)
             }
         }
     }
@@ -123,38 +159,71 @@ struct SearchFlightsView: View {
     }
 }
 
+/// Lets "By Flight Number" focus the search field on iOS 18+.
+private struct SearchFocus: ViewModifier {
+    var focused: FocusState<Bool>.Binding
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) { content.searchFocused(focused) } else { content }
+    }
+}
+
 enum SearchRoute: Hashable {
     case flight(String)
     case airport(String)
+    case route
 }
 
 // MARK: - Flight lookup
 
-/// Looks a flight number up for a chosen day and lets the user track a leg.
+/// Pick the day, then the leg to track.
 struct FlightLookupView: View {
     let number: String
     @Environment(\.modelContext) private var context
     @Environment(AppState.self) private var appState
     @Query private var existing: [TrackedFlight]
 
-    @State private var date = Date.now
+    @State private var date: Date?
     @State private var results: [FlightSnapshot] = []
     @State private var isSearching = false
     @State private var error: String?
     @State private var searched = false
 
     var body: some View {
+        Group {
+            if let date {
+                results(for: date)
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Which day does it leave?").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                        .padding(.horizontal, 16)
+                    DayPicker(selected: nil, marked: markedDays) { self.date = $0 }
+                }
+                .padding(.top, 8)
+            }
+        }
+        .navigationTitle(FlightNumber.display(number))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Days the user already has this flight number.
+    private var markedDays: Set<DateComponents> {
+        let n = FlightNumber.normalize(number)
+        return Set(existing.filter { $0.flightNumber == n }.map { Calendar.current.dateComponents([.year, .month, .day], from: $0.departureDate) })
+    }
+
+    private func results(for date: Date) -> some View {
         List {
             Section {
-                Picker("Day", selection: quickDay) {
-                    Text("Yesterday").tag(-1)
-                    Text("Today").tag(0)
-                    Text("Tomorrow").tag(1)
+                Button { self.date = nil; results = []; searched = false } label: {
+                    HStack {
+                        Label(date.formatted(.dateTime.weekday(.wide).day().month(.wide)), systemImage: "calendar")
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Text("Change").foregroundStyle(Color.accentColor)
+                    }
                 }
-                .pickerStyle(.segmented)
-                DatePicker("Departure Date", selection: $date, displayedComponents: .date)
             } footer: {
-                Text("Local departure date. Data from \(ProviderFactory.current().displayName).")
+                Text("Local departure day. Data from \(ProviderFactory.current().displayName).")
             }
 
             if isSearching {
@@ -173,7 +242,7 @@ struct FlightLookupView: View {
             if !results.isEmpty {
                 Section(results.count > 1 ? "Choose Your Leg" : "Flight") {
                     ForEach(results) { s in
-                        Button { add(s) } label: { ResultRow(snapshot: s, added: isAdded(s)) }
+                        Button { add(s) } label: { FlightResultRow(snapshot: s, added: isAdded(s)) }
                             .disabled(isAdded(s))
                             .foregroundStyle(.primary)
                     }
@@ -181,31 +250,20 @@ struct FlightLookupView: View {
             }
         }
         .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
+        .scrollContentBackground(.hidden)
         .overlay {
             if searched && results.isEmpty && error == nil && !isSearching {
                 ContentUnavailableView("No Flights",
                                        systemImage: "airplane.circle",
-                                       description: Text("\(FlightNumber.display(number)) doesn't operate on this day."))
+                                       description: Text("\(FlightNumber.display(number)) doesn't fly on this day."))
             }
         }
-        .navigationTitle(FlightNumber.display(number))
-        .navigationBarTitleDisplayMode(.inline)
-        .task(id: date) { await search() }
+        .task(id: date) { await search(date) }
     }
-
-    private var quickDay: Binding<Int> {
-        Binding(
-            get: { (-1...1).first { Calendar.current.isDate(date, inSameDayAs: offsetDate($0)) } ?? 99 },
-            set: { date = offsetDate($0) }
-        )
-    }
-
-    private func offsetDate(_ days: Int) -> Date { Calendar.current.date(byAdding: .day, value: days, to: .now)! }
 
     private func isAdded(_ s: FlightSnapshot) -> Bool { existing.contains { $0.key == s.id } }
 
-    private func search() async {
+    private func search(_ date: Date) async {
         isSearching = true
         error = nil
         defer { isSearching = false; searched = true }
@@ -224,32 +282,6 @@ struct FlightLookupView: View {
         context.insert(flight)
         try? context.save()
         appState.open(flight.key)
-    }
-}
-
-private struct ResultRow: View {
-    let snapshot: FlightSnapshot
-    let added: Bool
-
-    var body: some View {
-        let s = snapshot
-        HStack(spacing: 12) {
-            AirlineLogo(code: s.airlineCode, size: 36)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(s.departure.airport.code) → \(s.arrival.airport.code)").font(.headline)
-                Text("\(s.departure.airport.displayCity) to \(s.arrival.airport.displayCity)")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Text("\(Fmt.time(s.departure.scheduled, in: s.departure.airport.timeZone)) – \(Fmt.time(s.arrival.scheduled, in: s.arrival.airport.timeZone)) · \(s.airline.name)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Image(systemName: added ? "checkmark.circle.fill" : "plus.circle.fill")
-                .font(.title2)
-                .foregroundStyle(added ? Color.green : Color.accentColor)
-                .accessibilityLabel(added ? "Added" : "Track flight")
-        }
     }
 }
 

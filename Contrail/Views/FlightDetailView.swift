@@ -422,6 +422,17 @@ struct FlightDetailView: View {
                     if let alliance = entry?.alliance { Text(alliance).font(.subheadline.weight(.medium)).foregroundStyle(.secondary) }
                 }
             }
+            if let entry {
+                Link(destination: entry.website) {
+                    Text("WEBSITE")
+                        .font(.subheadline.weight(.semibold))
+                        .tracking(0.5)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+                .foregroundStyle(.primary)
+            }
             HStack(alignment: .top) {
                 codeColumn("Callsign", s.callSign ?? "—")
                 codeColumn("ICAO", s.airline.icao ?? entry?.icao ?? "—")

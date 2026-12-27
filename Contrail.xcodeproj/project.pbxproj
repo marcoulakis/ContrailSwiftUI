@@ -258,6 +258,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Contrail;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.travel";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Contrail looks for flight numbers in your calendar events so you can add those flights.";
+				INFOPLIST_KEY_NSCalendarsUsageDescription = "Contrail looks for flight numbers in your calendar events so you can add those flights.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Contrail uses your location to estimate how long it takes to get to the airport.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -292,6 +294,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Contrail;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.travel";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Contrail looks for flight numbers in your calendar events so you can add those flights.";
+				INFOPLIST_KEY_NSCalendarsUsageDescription = "Contrail looks for flight numbers in your calendar events so you can add those flights.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Contrail uses your location to estimate how long it takes to get to the airport.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

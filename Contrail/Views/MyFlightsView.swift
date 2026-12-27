@@ -59,6 +59,7 @@ struct MyFlightsView: View {
                 switch route {
                 case .flight(let number): FlightLookupView(number: number)
                 case .airport(let code): AirportView(code: code)
+                case .route: RouteSearchView()
                 }
             }
         }

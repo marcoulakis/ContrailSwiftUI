@@ -18,6 +18,13 @@ struct AirlineEntry: Identifiable, Hashable {
     var otherIATA: [String] = []
     var otherICAO: [String] = []
 
+    /// Official site, when known; otherwise a web search for the airline.
+    var website: URL {
+        if let host = Directory.websites[iata] { return URL(string: "https://www.\(host)")! }
+        let q = "\(name) official site".addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? name
+        return URL(string: "https://duckduckgo.com/?q=\(q)")!
+    }
+
     var alliance: String? { Directory.alliances.first { $0.value.contains(iata) }?.key }
     var allIATA: [String] { [iata] + otherIATA }
     var allICAO: [String] { [icao] + otherICAO }
@@ -26,6 +33,19 @@ struct AirlineEntry: Identifiable, Hashable {
 }
 
 enum Directory {
+    static let websites: [String: String] = [
+        "AA": "aa.com", "DL": "delta.com", "UA": "united.com", "WN": "southwest.com", "B6": "jetblue.com",
+        "AS": "alaskaair.com", "AC": "aircanada.com", "AM": "aeromexico.com", "LA": "latamairlines.com",
+        "G3": "voegol.com.br", "AD": "voeazul.com.br", "AV": "avianca.com", "CM": "copaair.com",
+        "AR": "aerolineas.com.ar", "IB": "iberia.com", "UX": "aireuropa.com", "VY": "vueling.com",
+        "TP": "flytap.com", "BA": "britishairways.com", "AF": "airfrance.com", "KL": "klm.com",
+        "LH": "lufthansa.com", "LX": "swiss.com", "OS": "austrian.com", "SK": "flysas.com",
+        "AY": "finnair.com", "AZ": "ita-airways.com", "A3": "aegeanair.com", "TK": "turkishairlines.com",
+        "EK": "emirates.com", "QR": "qatarairways.com", "EY": "etihad.com", "AT": "royalairmaroc.com",
+        "SQ": "singaporeair.com", "CX": "cathaypacific.com", "JL": "jal.co.jp", "NH": "ana.co.jp",
+        "QF": "qantas.com", "NZ": "airnewzealand.com", "FR": "ryanair.com", "U2": "easyjet.com",
+    ]
+
     static let alliances: [String: Set<String>] = [
         "Star Alliance": ["A3", "AC", "AI", "AV", "BR", "CA", "CM", "ET", "LH", "LO", "LX", "MS", "NH", "NZ", "OS", "OU", "OZ", "SA", "SK", "SN", "SQ", "TG", "TK", "TP", "UA", "ZH"],
         "oneworld": ["AA", "AS", "AY", "BA", "CX", "IB", "JL", "MH", "QF", "QR", "RJ", "UL", "AT", "WY", "FJ"],
