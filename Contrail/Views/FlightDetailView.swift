@@ -434,7 +434,7 @@ struct FlightDetailView: View {
                     ForEach(links, id: \.kind) { link in
                         Link(destination: link.url) {
                             Text(link.title)
-                                .font(.subheadline.weight(.semibold))
+                                .font(.subheadline.weight(.regular))
                                 .tracking(0.5)
                                 .lineLimit(1)
                                 .frame(maxWidth: .infinity)
