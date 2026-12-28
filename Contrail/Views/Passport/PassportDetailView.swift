@@ -49,13 +49,11 @@ struct PassportDetailView: View {
             }
             .modifier(DebugScrollTarget(proxy: proxy))
         }
-        // Tall, narrow letters, like departure boards.
-        .fontWidth(.condensed)
         .background(PassportPalette.page.ignoresSafeArea())
         .safeAreaInset(edge: .top, spacing: 0) {
             ReportHeader(years: years, year: $year, pillFill: Color.white.opacity(0.12),
                          onClose: { dismiss() },
-                         onShare: { Sharer.share(PassportPage(stats: stats, year: year, showsMap: true).fontWidth(.condensed).background(PassportPalette.purple)) }) {
+                         onShare: { Sharer.share(PassportPage(stats: stats, year: year, showsMap: true).background(PassportPalette.purple)) }) {
                 Label("Contrail Passport", image: "passport")
                     .font(.title3.weight(.bold))
                     .labelStyle(.titleOnly)
@@ -404,27 +402,24 @@ struct PassportPage: View {
                     .foregroundStyle(.white.opacity(0.25))
                     .frame(height: 1)
             }
-            VStack(alignment: .leading, spacing: 26) {
+            VStack(alignment: .leading, spacing: 34) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("\(year.map(String.init) ?? "MY") CONTRAIL PASSPORT")
-                            .font(.title3.weight(.medium))
+                            .font(PassportType.title)
+                            .tracking(1.2)
                             .lineLimit(1).minimumScaleFactor(0.6)
-                        PassportKindLine(font: .headline)
-                            .foregroundStyle(.white.opacity(0.55))
+                        PassportKindLine(font: PassportType.kind)
+                            .foregroundStyle(PassportType.lavender)
                     }
-                    Spacer()
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(LinearGradient(colors: [Color(red: 0.95, green: 0.8, blue: 0.95), Color(red: 0.7, green: 0.8, blue: 1)],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .frame(width: 40, height: 40)
-                        .overlay(EPassportSymbol().fill(.white).frame(width: 26, height: 15))
-                        .accessibilityLabel("Biometric passport")
+                    Spacer(minLength: 12)
+                    HoloBadge()
                 }
-                PassportFigures(stats: stats)
+                PassportFigures(stats: stats).id("figures")
                 MachineReadableZone(stats: stats, year: year)
+                    .padding(.horizontal, -12)
             }
-            .padding(.horizontal, 22)
+            .padding(.horizontal, 26)
             .padding(.top, 30)
             .padding(.bottom, 10)
         }
@@ -443,66 +438,170 @@ struct PassportPage: View {
     }
 }
 
-/// Flights / distance / time / airports / airlines in passport type.
+/// Flights / distance / time / airports / airlines in passport type:
+/// two halves, the right half of the second row split in two.
 struct PassportFigures: View {
     let stats: PassportStats
     @AppStorage(SettingsKeys.units) private var units: DistanceUnit = .miles
 
     var body: some View {
-        Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 26) {
-            GridRow {
-                cell("FLIGHTS", Text("\(stats.flightCount)"))
-                cell("FLIGHT DISTANCE", Text(units.format(km: stats.distanceKm)))
-                    .gridCellColumns(2)
+        VStack(alignment: .leading, spacing: 30) {
+            HStack(alignment: .top, spacing: 16) {
+                cell("FLIGHTS", PassportNumber(value: "\(stats.flightCount)"))
+                cell("FLIGHT DISTANCE", PassportNumber(distance: units.format(km: stats.distanceKm)))
             }
-            GridRow {
-                cell("FLIGHT TIME", DurationText(seconds: stats.flightSeconds, size: 34, weight: .light))
-                cell("AIRPORTS", Text("\(stats.airports.count)"))
-                cell("AIRLINES", Text("\(stats.airlines.count)"))
+            HStack(alignment: .top, spacing: 16) {
+                cell("FLIGHT TIME", PassportNumber(seconds: stats.flightSeconds))
+                HStack(alignment: .top, spacing: 12) {
+                    cell("AIRPORTS", PassportNumber(value: "\(stats.airports.count)"))
+                    cell("AIRLINES", PassportNumber(value: "\(stats.airlines.count)"))
+                }
             }
         }
     }
 
     private func cell<V: View>(_ title: String, _ value: V) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.body).foregroundStyle(.white.opacity(0.6)).lineLimit(1).minimumScaleFactor(0.7)
-            value.font(.system(size: 36, weight: .light)).lineLimit(1).minimumScaleFactor(0.5)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(PassportType.label).tracking(1.1).foregroundStyle(PassportType.lavender)
+                .lineLimit(1).minimumScaleFactor(0.6)
+            value
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// The two machine-readable lines at the foot of the page.
+/// Passport type: tall narrow caps for titles and labels, heavy numbers
+/// with hairline units ("12.614 km", "17h 39m").
+enum PassportType {
+    static let lavender = Color(red: 0.72, green: 0.68, blue: 1)
+    static let title = Font.system(size: 30, weight: .medium).width(.condensed)
+    static let kind = Font.system(size: 17, weight: .semibold).width(.condensed)
+    static let label = Font.system(size: 19, weight: .regular).width(.condensed)
+    static let mrz = Font.system(size: 15, weight: .light, design: .monospaced)
+}
+
+struct PassportNumber: View {
+    var parts: [(String, Bool)]
+    var size: CGFloat = 44
+
+    init(value: String, size: CGFloat = 44) { parts = [(value, true)]; self.size = size }
+    /// "130.393 km" → bold number, thin unit.
+    init(distance: String, size: CGFloat = 44) {
+        if let i = distance.lastIndex(of: " ") {
+            parts = [(String(distance[..<i]), true), (" " + distance[distance.index(after: i)...], false)]
+        } else { parts = [(distance, true)] }
+        self.size = size
+    }
+    init(seconds: TimeInterval, size: CGFloat = 44) {
+        let total = Int((seconds / 60).rounded())
+        let h = total / 60, m = total % 60
+        parts = h > 0 ? [("\(h)", true), ("h ", false), ("\(m)", true), ("m", false)] : [("\(m)", true), ("m", false)]
+        self.size = size
+    }
+
+    var body: some View {
+        parts.reduce(Text("")) { text, part in
+            text + Text(part.0).font(.system(size: size, weight: part.1 ? .bold : .thin))
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+    }
+}
+
+/// Iridescent square with a plane, top right of the page.
+struct HoloBadge: View {
+    var size: CGFloat = 48
+    var body: some View {
+        RoundedRectangle(cornerRadius: size * 0.2, style: .continuous)
+            .fill(LinearGradient(colors: [Color(red: 0.98, green: 0.86, blue: 0.95), Color(red: 0.82, green: 0.78, blue: 1),
+                                          Color(red: 0.72, green: 0.9, blue: 0.98), Color(red: 0.95, green: 0.92, blue: 1)],
+                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+            .overlay(
+                Image(systemName: "airplane")
+                    .font(.system(size: size * 0.5, weight: .semibold))
+                    .rotationEffect(.degrees(-45))
+                    .foregroundStyle(.white)
+                    .shadow(color: Color(red: 0.5, green: 0.4, blue: 0.9).opacity(0.5), radius: 2)
+            )
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The machine-readable zone at the foot of the page, the first line
+/// under a holographic security strip.
 struct MachineReadableZone: View {
     let stats: PassportStats
     let year: Int?
+    static let width = 44
 
     var body: some View {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "ddMMMyy"
         let today = f.string(from: .now).uppercased()
-        let line1 = "\(year.map { "Y\($0)" } ?? "ALLTIME")<<<<MEMBER\(today)<<CONTRAIL<<F\(stats.flightCount)<<A\(stats.airports.count)"
-        let line2 = "ISSUED\(today)\(stats.home ?? "")<<\(Int(stats.distanceKm))KM"
-        return VStack(alignment: .leading, spacing: 4) {
-            ZStack(alignment: .leading) {
-                Rectangle()
-                    .fill(LinearGradient(colors: [.cyan.opacity(0.5), .purple, .pink.opacity(0.6), .cyan.opacity(0.4)],
-                                         startPoint: .leading, endPoint: .trailing))
-                    .frame(height: 2)
-                    .offset(y: -10)
-                Text(pad(line1))
-            }
-            Text(pad(line2))
+        let line1 = pad("\(year.map { "Y\($0)" } ?? "ALLTIME")<<<<MEMBER\(today)<<F\(stats.flightCount)<<A\(stats.airports.count)")
+        let head = "ISSUED\(today)\(stats.home ?? "")", tail = "CONTRAIL"
+        let line2 = head + String(repeating: "<", count: max(2, Self.width - head.count - tail.count)) + tail
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(line1)
+                .overlay { SecurityStrip().padding(.horizontal, -10).frame(height: 40) }
+            Text(line2)
         }
-        .font(.system(size: 15, weight: .regular, design: .monospaced))
-        .foregroundStyle(.white.opacity(0.75))
+        .font(PassportType.mrz)
+        .foregroundStyle(.white.opacity(0.8))
         .lineLimit(1)
         .minimumScaleFactor(0.5)
         .accessibilityHidden(true)
     }
 
     private func pad(_ s: String) -> String {
-        s.count >= 44 ? String(s.prefix(44)) : s + String(repeating: "<", count: 44 - s.count)
+        s.count >= Self.width ? String(s.prefix(Self.width)) : s + String(repeating: "<", count: Self.width - s.count)
+    }
+}
+
+/// Cyan-to-magenta foil strip: chevrons at the ends, a dotted top edge,
+/// a centre line and little marks, like the stripe on a banknote.
+struct SecurityStrip: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width, h = size.height, mid = h / 2
+            let shade = GraphicsContext.Shading.linearGradient(
+                Gradient(colors: [Color(red: 0.4, green: 0.9, blue: 1), Color(red: 0.6, green: 0.5, blue: 1), Color(red: 1, green: 0.4, blue: 0.9), Color(red: 0.6, green: 0.9, blue: 1)]),
+                startPoint: .zero, endPoint: CGPoint(x: w, y: 0))
+            var lines = Path()
+            // Chevrons.
+            for k in 0..<3 {
+                let o = CGFloat(k) * 6
+                lines.move(to: CGPoint(x: o, y: mid - 14)); lines.addLine(to: CGPoint(x: o + 14, y: mid)); lines.addLine(to: CGPoint(x: o, y: mid + 14))
+                lines.move(to: CGPoint(x: w - o, y: mid - 14)); lines.addLine(to: CGPoint(x: w - o - 14, y: mid)); lines.addLine(to: CGPoint(x: w - o, y: mid + 14))
+            }
+            // Frame posts and the centre rule.
+            for x in [30.0, w - 30] { lines.move(to: CGPoint(x: x, y: mid - 16)); lines.addLine(to: CGPoint(x: x, y: mid + 16)) }
+            lines.move(to: CGPoint(x: 24, y: mid + 2)); lines.addLine(to: CGPoint(x: w - 24, y: mid + 2))
+            ctx.stroke(lines, with: shade, lineWidth: 1.2)
+            // Dotted edge along the top and dashes underneath.
+            var dots = Path(), dashes = Path()
+            var x: CGFloat = 36
+            while x < w - 36 { dots.addRect(CGRect(x: x, y: mid - 15, width: 1.2, height: 1.2)); x += 7 }
+            x = 40
+            while x < w - 40 { dashes.addRect(CGRect(x: x, y: mid - 6, width: 9, height: 1)); x += 15 }
+            ctx.fill(dots, with: shade)
+            ctx.fill(dashes, with: shade)
+            // Marks: bars, a block and stacked ticks.
+            var marks = Path()
+            for (fx, kind) in [(0.14, 0), (0.33, 1), (0.48, 1), (0.6, 2), (0.76, 0), (0.88, 0)] as [(CGFloat, Int)] {
+                let mx = w * fx
+                switch kind {
+                case 2: marks.addRect(CGRect(x: mx, y: mid - 10, width: 9, height: 9))
+                case 1: marks.addRect(CGRect(x: mx, y: mid - 9, width: 10, height: 1.5)); marks.addRect(CGRect(x: mx, y: mid - 5, width: 10, height: 1.5))
+                default: for i in 0..<4 { marks.addRect(CGRect(x: mx, y: mid - 12 + CGFloat(i) * 3.5, width: 11, height: 1.5)) }
+                }
+            }
+            ctx.fill(marks, with: shade)
+        }
+        .opacity(0.85)
+        .allowsHitTesting(false)
     }
 }
 

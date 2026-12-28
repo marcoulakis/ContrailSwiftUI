@@ -46,7 +46,6 @@ struct PassportView: View {
                         PassportCard(stats: stats, year: year,
                                      onShare: { sharePassport(year: year) },
                                      onOpen: { open(.passport, year: year) })
-                            .fontWidth(.condensed)
                         DelayCard(stats: stats,
                                   onShare: { Sharer.share(DelayHero(stats: stats, year: year).background(PassportPalette.red)) },
                                   onOpen: { open(.delays, year: year) })
@@ -105,7 +104,7 @@ struct PassportView: View {
 
     private func sharePassport(year: Int?) {
         let list = year.map { y in past.filter { Calendar.current.component(.year, from: $0.departureDate) == y } } ?? past
-        Sharer.share(PassportPage(stats: PassportStats(snapshots: list.map(\.snapshot)), year: year, showsMap: true).fontWidth(.condensed)
+        Sharer.share(PassportPage(stats: PassportStats(snapshots: list.map(\.snapshot)), year: year, showsMap: true)
             .background(PassportPalette.purple))
     }
 
@@ -219,26 +218,27 @@ private struct PassportCard: View {
         VStack(alignment: .leading, spacing: 26) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(year.map(String.init) ?? "ALL-TIME") CONTRAIL PASSPORT").font(.title3.weight(.medium))
-                        .lineLimit(1).minimumScaleFactor(0.6)
-                    PassportKindLine(font: .subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.55))
+                    Text("\(year.map(String.init) ?? "ALL-TIME") CONTRAIL PASSPORT").font(PassportType.title.weight(.medium))
+                        .tracking(1).lineLimit(1).minimumScaleFactor(0.5)
+                    PassportKindLine(font: PassportType.kind).foregroundStyle(PassportType.lavender)
                 }
                 Spacer()
                 Button(action: onShare) { Image(systemName: "square.and.arrow.up").font(.title3) }
                     .buttonStyle(.plain).accessibilityLabel("Share passport")
             }
-            Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 22) {
-                GridRow {
-                    figure("FLIGHTS", "\(stats.flightCount)",
-                           sub: stats.longHaul > 0 ? "\(stats.longHaul) Long Haul" : nil)
-                    figure("DISTANCE", units.format(km: stats.distanceKm),
+            VStack(alignment: .leading, spacing: 22) {
+                HStack(alignment: .top, spacing: 16) {
+                    figure("FLIGHTS", PassportNumber(value: "\(stats.flightCount)", size: 38),
+                           sub: stats.longHaul > 0 ? "\(stats.longHaul) long haul" : nil)
+                    figure("DISTANCE", PassportNumber(distance: units.format(km: stats.distanceKm), size: 38),
                            sub: "\(PassportFormat.multiple(stats.timesAroundEarth))x around the world")
-                        .gridCellColumns(2)
                 }
-                GridRow {
-                    figure("FLIGHT TIME", PassportFormat.hours(stats.flightSeconds), sub: nil)
-                    figure("AIRPORTS", "\(stats.airports.count)", sub: nil)
-                    figure("AIRLINES", "\(stats.airlines.count)", sub: nil)
+                HStack(alignment: .top, spacing: 16) {
+                    figure("FLIGHT TIME", PassportNumber(seconds: stats.flightSeconds, size: 38), sub: nil)
+                    HStack(alignment: .top, spacing: 12) {
+                        figure("AIRPORTS", PassportNumber(value: "\(stats.airports.count)", size: 38), sub: nil)
+                        figure("AIRLINES", PassportNumber(value: "\(stats.airlines.count)", size: 38), sub: nil)
+                    }
                 }
             }
             CardLink(title: "All Flight Stats", fill: Color.white.opacity(0.12), action: onOpen)
@@ -253,12 +253,13 @@ private struct PassportCard: View {
         .holographic(intensity: 0.8, cornerRadius: 24)
     }
 
-    private func figure(_ title: String, _ value: String, sub: String?) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.headline).foregroundStyle(.white.opacity(0.6)).lineLimit(1).minimumScaleFactor(0.5)
-            Text(value).font(.system(size: 34, weight: .light)).lineLimit(1).minimumScaleFactor(0.5)
-            if let sub { Text(sub).font(.body).foregroundStyle(.white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.7) }
+    private func figure(_ title: String, _ value: PassportNumber, sub: String?) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(PassportType.label).tracking(1).foregroundStyle(PassportType.lavender).lineLimit(1).minimumScaleFactor(0.5)
+            value
+            if let sub { Text(sub).font(.subheadline).foregroundStyle(.white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.7) }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
