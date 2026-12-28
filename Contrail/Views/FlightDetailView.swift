@@ -561,8 +561,7 @@ struct FlightDetailView: View {
                 ProTag()
             }
             ProGate(pitch: "See the plane's age and where it's flying in from before your flight.") {
-                PlaneIcon(theme: .classic, size: 80, heading: 90)
-                    .frame(maxWidth: .infinity)
+                LiveryImage(airline: s.airline.iata ?? s.airlineCode, aircraft: aircraft?.model ?? s.aircraftModel)
                     .padding(.vertical, 4)
                 if let inbound {
                     inboundTimeline(s, inbound)

@@ -565,3 +565,21 @@ final class WeatherLayerTests: XCTestCase {
         XCTAssertEqual(p.offset.x, 0); XCTAssertEqual(p.offset.y, 1)
     }
 }
+
+final class LiveryTests: XCTestCase {
+    func testAircraftNamesMapToBases() {
+        XCTAssertEqual(AircraftModels.key(for: "Airbus A320 NEO"), "Airbus-A320neo")
+        XCTAssertEqual(AircraftModels.key(for: "Airbus A320"), "Airbus-A320-200")
+        XCTAssertEqual(AircraftModels.key(for: "Boeing 737-800"), "Boeing-737-800")
+        XCTAssertEqual(AircraftModels.key(for: "Boeing 737 MAX 8"), "Boeing-737-MAX-8")
+        XCTAssertEqual(AircraftModels.key(for: "Boeing 787-9 Dreamliner"), "Boeing-787-9")
+        XCTAssertEqual(AircraftModels.key(for: "Boeing 777-300ER"), "Boeing-777-300ER")
+        XCTAssertEqual(AircraftModels.key(for: "Airbus A350-1000"), "Airbus-A350-1000")
+        XCTAssertEqual(AircraftModels.key(for: "Embraer 195"), "Embraer-E195")
+        XCTAssertEqual(AircraftModels.key(for: "ATR 72-600"), "ATR-72-600")
+        XCTAssertEqual(AircraftModels.key(for: "De Havilland Canada Dash 8-400"), "De-Havilland-Dash-8-Q400")
+        XCTAssertEqual(AircraftModels.key(for: "Airbus A330-900"), "Airbus-A330-900neo")
+        XCTAssertNil(AircraftModels.key(for: "Cessna 172"))
+        XCTAssertNil(AircraftModels.key(for: nil))
+    }
+}
