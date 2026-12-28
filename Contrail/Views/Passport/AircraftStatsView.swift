@@ -86,8 +86,10 @@ struct AircraftStatsBody: View {
                 let longest = s.aircraft.map { AircraftModels.length(AircraftModels.key(for: $0.key) ?? "") }.max() ?? 40
                 GeometryReader { g in
                     let f = AircraftModels.length(AircraftModels.key(for: top.key) ?? "") / longest
+                    // One scale for every plane (the longest type = 85% of the width),
+                    // so sizes compare; long ones may run off the edge.
                     PlaneSide(model: top.key, airline: top.label)
-                        .frame(width: (g.size.width - 30) * max(0.55, f))
+                        .frame(width: g.size.width * 0.85 * f)
                         .padding(.leading, 18)
                 }
                 .frame(height: 110)
@@ -95,10 +97,9 @@ struct AircraftStatsBody: View {
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(Array(s.aircraft.dropFirst().prefix(8).enumerated()), id: \.element.id) { i, a in
                         GeometryReader { g in
-                            // Stepped to the right in order, but the whole plane stays on screen.
-                            let indent = Double(min(i, 3)) * g.size.width * 0.06
+                            // Stepped to the right in order, true to scale, free to run off the edge.
+                            let indent = Double(min(i, 3)) * g.size.width * 0.07
                             let label = g.size.width * 0.27
-                            let room = g.size.width - 22 - indent - label - 14
                             let f = AircraftModels.length(AircraftModels.key(for: a.key) ?? "") / longest
                             HStack(alignment: .center, spacing: 0) {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -107,7 +108,8 @@ struct AircraftStatsBody: View {
                                 }
                                 .frame(width: label, alignment: .leading)
                                 PlaneSide(model: a.key, airline: nil)
-                                    .frame(width: room * max(0.55, f))
+                                    .frame(width: g.size.width * 0.85 * f)
+                                    .fixedSize()
                             }
                             .padding(.leading, 22 + indent)
                         }
