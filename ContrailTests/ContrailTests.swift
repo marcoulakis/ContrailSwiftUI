@@ -284,7 +284,8 @@ final class FlightCSVTests: XCTestCase {
     }
 
     // Made-up rows in the detailed layout (fake codes, no real bookings).
-    let detailed = """
+    /// Older detailed layout (Cancelled, Time basis, Verification…), still imported.
+    let legacyDetailed = """
     \u{FEFF}Date,Flight number,From,To,Expected Departure,Departure,Departure Delay (min),Expected Arrival,Arrival,Arrival Delay (min),Status,Expected Duration (min),Actual Duration (min),Time basis,Verification,Checked on,Original Date,Original Dep time,Original Arr time,Original Duration,Airline,Aircraft,Registration,Seat number,Seat type,Flight class,Flight reason,Note,Dep_id,Arr_id,Airline_id,Aircraft_id,Dep time,Arr time,Duration
     2025-05-21,TK193,São Paulo (GRU),Buenos Aires (EZE),2025-05-21T19:20-03:00,2025-05-21T22:29-03:00,189,2025-05-21T22:25-03:00,2025-05-22T01:22-03:00,177,Completed,185,173,Gate log,"Checked, arrival next day.",2026-12-28,2025-05-21,22:29:00,01:22:00,02:53:00,Turkish Airlines (TK),Airbus A350-900,TC-AAA,,0,1,0,PNR: FAKE01 | e-ticket: 0000000000002,1001,1002,2001,3001,22:29:00,01:22:00,02:53:00
     2025-03-14,G37715,São Paulo (CGH),Rio de Janeiro (SDU),2025-03-14T12:30-03:00,,,2025-03-14T13:25-03:00,,,Cancelled,55,,Schedule only,,2026-12-28,2025-03-14,12:25:00,13:25:00,01:00:00,GOL Linhas Aéreas (G3),Boeing 737-800,,,0,1,0,PNR: FAKE02,,,,,12:30:00,13:25:00,00:55:00
@@ -293,9 +294,19 @@ final class FlightCSVTests: XCTestCase {
     2025-08-19,G38831,São Paulo (CGH),Rio de Janeiro (SDU),2025-08-19T16:50-03:00,,,2025-08-19T18:40-03:00,,,Not Boarded,110,,Schedule only,,2026-12-28,2025-08-19,16:50:00,18:40:00,01:50:00,GOL Linhas Aéreas (G3),,,,0,0,0,,,,,,16:50:00,18:40:00,01:50:00
     """
 
-    func testParsesDetailed() throws {
+    /// Current detailed layout.
+    let detailed = """
+    Date,Flight number,From,To,Expected Departure,Departure,Expected Arrival,Arrival,Status,Airline,Aircraft,Registration,Seat number,Seat type,Flight class,Flight reason,Booking code,Note,Dep_id,Arr_id,Airline_id,Aircraft_id
+    2025-05-21,TK193,São Paulo (GRU),Buenos Aires (EZE),2025-05-21T19:20-03:00,2025-05-21T22:29-03:00,2025-05-21T22:25-03:00,2025-05-22T01:22-03:00,Completed,Turkish Airlines (TK),Airbus A350-900,TC-AAA,,0,1,0,FAKE01,e-ticket: 0000000000002,1001,1002,2001,3001
+    2025-03-14,G37715,São Paulo (CGH),Rio de Janeiro (SDU),2025-03-14T12:30-03:00,,2025-03-14T13:25-03:00,,Cancelled,GOL Linhas Aéreas (G3),Boeing 737-800,,,0,1,0,FAKE02,,,,,
+    2026-04-09,FR5518,Athens (ATH),Santorini (JTR),2026-04-09T06:15+03:00,,2026-04-09T07:05+03:00,,Unverified,Ryanair (FR),,,14C,1,1,0,,,,,,
+    2026-12-09,IB540,Lisbon (LIS),Madrid (MAD),2026-12-09T06:30+00:00,2026-12-09T06:44+00:00,2026-12-09T08:39+01:00,2026-12-09T08:23+01:00,Completed,Iberia (IB),,,31A,1,1,0,,,,,,
+    2025-08-19,G38831,São Paulo (CGH),Rio de Janeiro (SDU),2025-08-19T16:50-03:00,,2025-08-19T18:40-03:00,,Not Boarded,GOL Linhas Aéreas (G3),,,,0,0,0,,,,,,
+    """
+
+    func testParsesLegacyDetailed() throws {
         let now = FlightCSV.isoDate("2026-12-28T12:00+00:00")!
-        let r = try FlightCSV.parse(detailed, now: now)
+        let r = try FlightCSV.parse(legacyDetailed, now: now)
         XCTAssertEqual(r.entries.count, 5)
         XCTAssertEqual(r.skippedLines, [])
         XCTAssertTrue(r.entries[4].notBoarded)
@@ -310,12 +321,10 @@ final class FlightCSVTests: XCTestCase {
         XCTAssertEqual(tk.status, .arrived)
         XCTAssertEqual(tk.registration, "TC-AAA")
         XCTAssertEqual(r.entries[0].confirmationCode, "FAKE01")
-        XCTAssertEqual(r.entries[0].record["Verification"], "Checked, arrival next day.")
-        XCTAssertEqual(r.entries[0].record["Original Dep time"], "22:29:00")
 
         XCTAssertEqual(r.entries[1].snapshot.status, .canceled)
-        XCTAssertEqual(r.entries[0].record["Airline_id"], "2001")
         XCTAssertEqual(r.entries[2].record["Status"], "Unverified")
+        XCTAssertEqual(r.entries[0].record["Airline_id"], "2001")
         XCTAssertEqual(r.entries[2].snapshot.status, .arrived)
         // Runway basis: actual times are wheels-off / wheels-on too.
         XCTAssertEqual(r.entries[3].snapshot.departure.runway, FlightCSV.isoDate("2026-12-09T06:44+00:00"))
@@ -340,13 +349,17 @@ final class FlightCSVTests: XCTestCase {
                 XCTAssertEqual(a[i], b[i], "\(a[1]) \(name)")
             }
         }
+        // Booking code has its own column; the note keeps the rest.
+        XCTAssertEqual(r.entries[0].confirmationCode, "FAKE01")
+        XCTAssertEqual(r.entries[0].notes, "e-ticket: 0000000000002")
+        XCTAssertTrue(r.entries[4].notBoarded)
         // The myFlightradar24 export of the same flights still imports.
         XCTAssertEqual(try FlightCSV.parse(FlightCSV.export(flights, format: .myFlightradar24)).entries.count, 5)
     }
 
     func testCancelledTripIsNotBoarded() throws {
         // "Cancelled" plus a note saying the traveller didn't go: the flight operated.
-        let csv = detailed.replacingOccurrences(of: "PNR: FAKE02", with: "PNR: FAKE02 | Viagem cancelada - sem embarque.")
+        let csv = legacyDetailed.replacingOccurrences(of: "PNR: FAKE02", with: "PNR: FAKE02 | Viagem cancelada - sem embarque.")
         let e = try FlightCSV.parse(csv, now: FlightCSV.isoDate("2026-12-28T12:00+00:00")!).entries[1]
         XCTAssertTrue(e.notBoarded)
         XCTAssertNotEqual(e.snapshot.status, .canceled)

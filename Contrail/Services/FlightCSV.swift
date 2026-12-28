@@ -8,12 +8,14 @@
 //  Airline,Aircraft,Registration,Seat number,Seat type,Flight class,
 //  Flight reason,Note,Dep_id,Arr_id,Airline_id,Aircraft_id
 //
-//  Detailed: the same columns plus scheduled and actual times with their
-//  UTC offset ("2025-05-21T19:20-03:00"), delays, Status (Completed,
-//  Scheduled, Unverified, Cancelled, Not Boarded, Diverted), durations and
-//  how the times were checked (Time basis, Verification, Checked on,
-//  Original…). Import tells them apart by the header, and still reads
-//  older files with Cancelled / Source columns.
+//  Detailed: Date,Flight number,From,To,Expected Departure,Departure,
+//  Expected Arrival,Arrival,Status,Airline,Aircraft,Registration,
+//  Seat number,Seat type,Flight class,Flight reason,Booking code,Note,
+//  Dep_id,Arr_id,Airline_id,Aircraft_id. Times carry their UTC offset
+//  ("2025-05-21T19:20-03:00"); Departure/Arrival are the actual times.
+//  Status: Completed, Scheduled, Unverified, Cancelled, Not Boarded,
+//  Diverted. Import tells the layouts apart by the header and still reads
+//  older detailed files (Cancelled, Time basis, Verification…).
 //
 //  Places look like "Madrid (MAD)", airlines like "Iberia (IB)" or
 //  "Iberia (IB/IBE)". Plain times are local to each airport.
@@ -26,19 +28,14 @@ enum FlightCSV {
                          "Aircraft", "Registration", "Seat number", "Seat type", "Flight class", "Flight reason",
                          "Note", "Dep_id", "Arr_id", "Airline_id", "Aircraft_id"]
 
-    static let detailedHeader = ["Date", "Flight number", "From", "To", "Expected Departure", "Departure", "Departure Delay (min)",
-                                 "Expected Arrival", "Arrival", "Arrival Delay (min)", "Status",
-                                 "Expected Duration (min)", "Actual Duration (min)", "Time basis", "Verification",
-                                 "Checked on", "Original Date", "Original Dep time", "Original Arr time",
-                                 "Original Duration", "Airline", "Aircraft", "Registration", "Seat number", "Seat type",
-                                 "Flight class", "Flight reason", "Note", "Dep_id", "Arr_id", "Airline_id", "Aircraft_id",
-                                 "Dep time", "Arr time", "Duration"]
+    static let detailedHeader = ["Date", "Flight number", "From", "To", "Expected Departure", "Departure",
+                                 "Expected Arrival", "Arrival", "Status", "Airline", "Aircraft", "Registration",
+                                 "Seat number", "Seat type", "Flight class", "Flight reason", "Booking code", "Note",
+                                 "Dep_id", "Arr_id", "Airline_id", "Aircraft_id"]
 
     /// Columns kept with the flight as they were, for export. The ids are
     /// myFlightradar24's own: kept when a file has them, never made up.
-    static let recordColumns = ["Status", "Time basis", "Verification", "Checked on",
-                                "Original Date", "Original Dep time", "Original Arr time", "Original Duration",
-                                "Dep_id", "Arr_id", "Airline_id", "Aircraft_id"]
+    static let recordColumns = ["Status", "Dep_id", "Arr_id", "Airline_id", "Aircraft_id"]
 
     enum Format: String, CaseIterable, Identifiable {
         case detailed, myFlightradar24
@@ -94,7 +91,9 @@ enum FlightCSV {
 
     private struct Columns {
         let date, number, from, to: Int
-        let dep, arr, duration, airline, aircraft, registration, seat, seatType, flightClass, reason, note: Int?
+        let dep, arr, duration, airline, aircraft, registration, seat, seatType, flightClass, reason, note, bookingCode: Int?
+        /// Older detailed files: "Runway" means the actual times are wheels-off/on.
+        let timeBasis, verification: Int?
         // Detailed layout.
         let expectedDep, actualDep, expectedArr, actualArr, cancelled, status: Int?
         let record: [(String, Int)]
@@ -106,6 +105,7 @@ enum FlightCSV {
             dep = i("dep time"); arr = i("arr time"); duration = i("duration"); airline = i("airline")
             aircraft = i("aircraft"); registration = i("registration"); seat = i("seat number"); seatType = i("seat type")
             flightClass = i("flight class"); reason = i("flight reason"); note = i("note")
+            bookingCode = i("booking code") ?? i("pnr"); timeBasis = i("time basis"); verification = i("verification")
             expectedDep = i("expected departure"); actualDep = i("departure")
             expectedArr = i("expected arrival"); actualArr = i("arrival")
             cancelled = i("cancelled"); status = i("status")
@@ -155,7 +155,7 @@ enum FlightCSV {
         let cancelledFlag = ["true", "yes", "1"].contains(v(c.cancelled).lowercased())
         // "Cancelled" in a trip log often means the traveller cancelled while
         // the flight still operated: that's "not boarded", not a cancellation.
-        let hints = (v(c.record.first { $0.0 == "Verification" }?.1) + " " + v(c.note)).lowercased()
+        let hints = (v(c.verification) + " " + v(c.note)).lowercased()
             .folding(options: .diacriticInsensitive, locale: nil)
         let notBoarded = ["not boarded", "no-show", "no show", "did not fly", "didn't fly"].contains { statusText.contains($0) }
             || ((cancelledFlag || statusText.hasPrefix("cancel"))
@@ -166,7 +166,7 @@ enum FlightCSV {
             : statusText.hasPrefix("divert") ? .diverted
             : statusText == "completed" || finished ? .arrived
             : .scheduled
-        let runway = v(c.record.first { $0.0 == "Time basis" }?.1).lowercased() == "runway"
+        let runway = v(c.timeBasis).lowercased() == "runway"
         var departure = FlightEndpoint(airport: dep, scheduled: depTime, revised: actualDep)
         var arrival = FlightEndpoint(airport: arr, scheduled: arrTime, revised: actualArr)
         if runway { departure.runway = actualDep; arrival.runway = actualArr }
@@ -187,7 +187,8 @@ enum FlightCSV {
         entry.seatType = seatType(v(c.seatType))
         entry.cabin = cabin(v(c.flightClass))
         let (pnr, rest) = splitNote(v(c.note))
-        entry.confirmationCode = pnr ?? ""
+        // Its own column wins; otherwise "PNR: …" at the start of the note.
+        entry.confirmationCode = v(c.bookingCode).isEmpty ? (pnr ?? "") : v(c.bookingCode)
         entry.reason = reason(v(c.reason)) ?? ""
         entry.notes = rest
         entry.notBoarded = notBoarded
@@ -371,12 +372,8 @@ enum FlightCSV {
             let depDay = dep.scheduled ?? s.serviceDate ?? f.departureDate
             // Actual times only once the flight has happened.
             let happened = f.isPast(now: now) || s.status.isAirborne
-            let actualDep = happened && s.status != .canceled ? (dep.runway ?? dep.revised) : nil
-            let actualArr = happened && s.status != .canceled ? (arr.runway ?? arr.revised) : nil
-            func minutes(_ a: Date?, _ b: Date?) -> String {
-                guard let a, let b else { return "" }
-                return String(Int((b.timeIntervalSince(a) / 60).rounded()))
-            }
+            let actualDep = happened && s.status != .canceled ? (dep.revised ?? dep.runway) : nil
+            let actualArr = happened && s.status != .canceled ? (arr.revised ?? arr.runway) : nil
             let flightStatus: String = switch s.status {
             case .canceled: "Cancelled"
             case .diverted: "Diverted"
@@ -385,36 +382,17 @@ enum FlightCSV {
                 : rec["Status"].flatMap { $0.isEmpty ? nil : $0 } ?? "Completed"
             }
             let status = f.notBoarded ? "Not Boarded" : flightStatus
-            let basis = rec["Time basis"].flatMap { $0.isEmpty ? nil : $0 } ?? (actualDep != nil || actualArr != nil ? (dep.runway != nil ? "Runway" : "Live data") : "Schedule only")
-            let checked = rec["Checked on"] ?? (f.liveRefreshedAt ?? f.lastRefreshed).map { format($0, "yyyy-MM-dd", depTZ) } ?? ""
-            let shownDep = actualDep ?? dep.scheduled, shownArr = actualArr ?? arr.scheduled
-            var note: [String] = []
-            if !f.confirmationCode.isEmpty { note.append("PNR: \(f.confirmationCode)") }
-            if !f.notes.isEmpty { note.append(f.notes.replacingOccurrences(of: "\n", with: " ")) }
             let airline = s.airline.name.isEmpty ? "" : "\(s.airline.name)\(s.airline.iata.map { " (\($0))" } ?? "")"
-            let schedDuration = (dep.scheduled != nil && arr.scheduled != nil) ? arr.scheduled!.timeIntervalSince(dep.scheduled!) : nil
-            let shownDuration = (shownDep != nil && shownArr != nil) ? shownArr!.timeIntervalSince(shownDep!) : nil
-            let day = format(depDay, "yyyy-MM-dd", depTZ)
-            var row: [String] = [day, FlightNumber.normalize(s.number), place(dep.airport), place(arr.airport)]
+            var row: [String] = [format(depDay, "yyyy-MM-dd", depTZ), FlightNumber.normalize(s.number),
+                                 place(dep.airport), place(arr.airport)]
             let expDep: String = dep.scheduled.map { iso($0, depTZ) } ?? ""
             let actDep: String = actualDep.map { iso($0, depTZ) } ?? ""
             let expArr: String = arr.scheduled.map { iso($0, arrTZ) } ?? ""
             let actArr: String = actualArr.map { iso($0, arrTZ) } ?? ""
-            row += [expDep, actDep, minutes(dep.scheduled, actualDep)]
-            row += [expArr, actArr, minutes(arr.scheduled, actualArr)]
-            row += [status]
-            row += [minutes(dep.scheduled, arr.scheduled), minutes(actualDep, actualArr), basis]
-            row += [rec["Verification"] ?? "", checked]
-            let origDep: String = rec["Original Dep time"] ?? dep.scheduled.map { format($0, "HH:mm:ss", depTZ) } ?? ""
-            let origArr: String = rec["Original Arr time"] ?? arr.scheduled.map { format($0, "HH:mm:ss", arrTZ) } ?? ""
-            let origDuration: String = rec["Original Duration"] ?? schedDuration.map(hms) ?? ""
-            row += [rec["Original Date"] ?? day, origDep, origArr, origDuration]
+            row += [expDep, actDep, expArr, actArr, status]
             row += [airline, s.aircraftModel ?? "", s.registration ?? ""]
             row += [f.seat, seatTypeCode(f.seatType), cabinCode(f.cabin), reasonCode(f.flightReason)]
-            row += [note.joined(separator: " | ")] + ids(rec)
-            let depShown: String = shownDep.map { format($0, "HH:mm:ss", depTZ) } ?? ""
-            let arrShown: String = shownArr.map { format($0, "HH:mm:ss", arrTZ) } ?? ""
-            row += [depShown, arrShown, shownDuration.map(hms) ?? ""]
+            row += [f.confirmationCode, f.notes.replacingOccurrences(of: "\n", with: " ")] + ids(rec)
             lines.append(row.map(escape).joined(separator: ","))
         }
         return lines.joined(separator: "\n") + "\n"
