@@ -18,6 +18,7 @@ struct DataSettingsSection: View {
     @State private var exporting = false
     @State private var exportDocument: CSVDocument?
     @State private var confirmingDelete = false
+    @State private var confirmingDeleteFlights = false
     @State private var message: String?
 
     var body: some View {
@@ -47,6 +48,21 @@ struct DataSettingsSection: View {
                       defaultFilename: "contrail-flights") { result in
             if case .failure(let error) = result { message = error.localizedDescription }
             else { message = "Exported \(flights.count) flights." }
+        }
+
+        Section {
+            Button(role: .destructive) { confirmingDeleteFlights = true } label: {
+                Label("Delete Flights", systemImage: "airplane")
+                    .foregroundStyle(.red)
+            }
+            .disabled(flights.isEmpty)
+        } footer: {
+            Text("Removes every flight from My Flights and your Passport. Your API key and settings stay.")
+        }
+        .confirmationDialog("Delete all your flights?", isPresented: $confirmingDeleteFlights, titleVisibility: .visible) {
+            Button("Delete \(flights.count) Flight\(flights.count == 1 ? "" : "s")", role: .destructive) { deleteFlights() }
+        } message: {
+            Text("This can't be undone. Export your flights first if you want to keep them.")
         }
 
         Section {
@@ -82,6 +98,16 @@ struct DataSettingsSection: View {
         } catch {
             message = error.localizedDescription
         }
+    }
+
+    private func deleteFlights() {
+        for f in flights { FlightAlerts.cancelReminders(for: f.key) }
+        try? context.delete(model: TrackedFlight.self)
+        try? context.save()
+        Task { await LiveActivities.endAll() }
+        appState.flightsPath = []
+        appState.passportPath = []
+        message = nil
     }
 
     private func deleteEverything() {

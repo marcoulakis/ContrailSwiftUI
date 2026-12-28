@@ -7,6 +7,17 @@ import SwiftUI
 import SwiftData
 
 struct MyFlightsView: View {
+    /// "IB 540 · Lisbon → Madrid · 24 Nov, 6:30" per upcoming flight.
+    static func shareText(_ flights: [TrackedFlight]) -> String {
+        flights.map { f in
+            let s = f.snapshot
+            let when = [Fmt.day(s.departure.best, in: s.departure.airport.timeZone),
+                        Fmt.time(s.departure.best, in: s.departure.airport.timeZone)].filter { !$0.isEmpty }.joined(separator: ", ")
+            return "\(FlightNumber.display(s.number)) · \(s.departure.airport.displayCity) → \(s.arrival.airport.displayCity)\(when.isEmpty ? "" : " · \(when)")"
+        }
+        .joined(separator: "\n")
+    }
+
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var context
     @Query(sort: \TrackedFlight.departureDate) private var flights: [TrackedFlight]
@@ -44,7 +55,11 @@ struct MyFlightsView: View {
             .navigationTitle("My Flights")
             .safeAreaInset(edge: .top, spacing: 0) {
                 TabHeader(title: "My Flights") {
-                    HeaderIconButton(symbol: "gearshape", label: "Settings") { appState.showingSettings = true }
+                    HeaderIconButton(symbol: "square.and.arrow.up", label: "Share upcoming flights") {
+                        Sharer.present([Self.shareText(active)])
+                    }
+                    .disabled(active.isEmpty)
+                    HeaderIconButton(symbol: "person.crop.circle", label: "Profile and settings") { appState.showingSettings = true }
                 }
             }
             .toolbar(.hidden, for: .navigationBar)

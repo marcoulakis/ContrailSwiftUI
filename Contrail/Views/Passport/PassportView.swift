@@ -131,34 +131,37 @@ private struct YearPassportCard: View {
     let onReplay: () -> Void
 
     var body: some View {
-        HStack(alignment: .center, spacing: 8) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Your \(String(year)) Passport").font(.title3.weight(.bold))
-                Text("See your map, your miles, and share your pages.")
-                    .font(.body).foregroundStyle(Color(red: 0.32, green: 0.4, blue: 0.5))
-                HStack(spacing: 14) {
-                    Button(action: onShare) {
-                        Label("Share", systemImage: "square.and.arrow.up")
-                            .font(.headline)
-                            .padding(.horizontal, 16).padding(.vertical, 10)
-                            .background(Color.white.opacity(0.85), in: Capsule())
-                            .fixedSize()
-                    }
-                    Button(action: onReplay) { Label("Replay", systemImage: "arrow.counterclockwise").font(.headline).fixedSize() }
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Your \(String(year)) Passport").font(.title3.weight(.bold))
+            Text("See your map, your miles, and share your pages.")
+                .font(.subheadline).foregroundStyle(Color(red: 0.32, green: 0.4, blue: 0.5))
+                .padding(.trailing, 120)
+            HStack(spacing: 14) {
+                Button(action: onShare) {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                        .font(.headline)
+                        .padding(.horizontal, 16).padding(.vertical, 10)
+                        .background(Color.white.opacity(0.85), in: Capsule())
+                        .fixedSize()
                 }
-                .buttonStyle(.plain)
-                .padding(.top, 6)
+                Button(action: onReplay) { Label("Replay", systemImage: "arrow.counterclockwise").font(.headline).fixedSize() }
             }
-            .foregroundStyle(Color(red: 0.08, green: 0.12, blue: 0.2))
-            Spacer(minLength: 0)
-            PassportBook(year: year).frame(width: 128, height: 120)
+            .buttonStyle(.plain)
+            .padding(.top, 6)
         }
+        .foregroundStyle(Color(red: 0.08, green: 0.12, blue: 0.2))
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
+        // The drawing sits behind the text so it never widens the card.
+        .background(alignment: .trailing) {
+            PassportBook(year: year).frame(width: 128, height: 120).scaleEffect(0.88).padding(.trailing, 4)
+        }
         .background(
             LinearGradient(colors: [Color(red: 0.8, green: 0.9, blue: 1), Color(red: 0.55, green: 0.75, blue: 0.97)],
                            startPoint: .leading, endPoint: .trailing),
             in: RoundedRectangle(cornerRadius: 24, style: .continuous)
         )
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 }
 

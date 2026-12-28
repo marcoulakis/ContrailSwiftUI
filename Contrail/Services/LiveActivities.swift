@@ -25,6 +25,11 @@ enum LiveActivities {
 
     /// Brings Live Activities in line with the flights: start for flights in
     /// the window, update the running ones, end the finished ones.
+    /// Ends every flight's Live Activity right away (flights deleted).
+    static func endAll() async {
+        for a in Activity<FlightActivityAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+    }
+
     static func sync(_ flights: [TrackedFlight], now: Date = .now) async {
         let running = Activity<FlightActivityAttributes>.activities
         guard enabled, ActivityAuthorizationInfo().areActivitiesEnabled else {
