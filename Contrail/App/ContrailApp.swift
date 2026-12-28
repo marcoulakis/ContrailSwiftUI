@@ -28,6 +28,12 @@ struct ContrailApp: App {
         if CommandLine.arguments.contains("-seedHistory") {
             PreviewData.insertSampleHistory(into: container.mainContext)
         }
+        // `-importCSV <path>` imports a CSV file (simulator testing).
+        if let i = CommandLine.arguments.firstIndex(of: "-importCSV"), i + 1 < CommandLine.arguments.count,
+           let text = try? String(contentsOfFile: CommandLine.arguments[i + 1], encoding: .utf8),
+           let parsed = try? FlightCSV.parse(text) {
+            FlightImporter.insert(parsed.entries, into: container.mainContext)
+        }
         #endif
     }
 

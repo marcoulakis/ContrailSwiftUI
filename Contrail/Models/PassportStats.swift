@@ -27,7 +27,7 @@ struct PassportStats {
     }
 
     enum Bucket: Int, CaseIterable, Identifiable {
-        case early, onTime, late15, late30, late45, canceled, diverted
+        case early, onTime, late15, late30, late45, canceled, notBoarded, diverted
         var id: Int { rawValue }
         var title: String {
             switch self {
@@ -37,6 +37,7 @@ struct PassportStats {
             case .late30: "30m Late"
             case .late45: "45m+ Late"
             case .canceled: "Canceled"
+            case .notBoarded: "Not Boarded"
             case .diverted: "Diverted"
             }
         }
@@ -46,6 +47,7 @@ struct PassportStats {
     private(set) var flights: [FlightSnapshot] = []
     var flightCount: Int { flights.count }
     private(set) var canceledCount = 0
+    private(set) var notBoardedCount = 0
 
     // Flights
     private(set) var domestic = 0
@@ -122,7 +124,14 @@ struct PassportStats {
     /// A connection shorter than this is one visit to the airport, not two.
     static let connection: TimeInterval = 8 * 3600
 
-    init(snapshots: [FlightSnapshot]) {
+    /// Flights the user boarded count; not-boarded ones only in their bucket.
+    init(flights: [TrackedFlight]) {
+        self.init(snapshots: flights.filter { !$0.notBoarded }.map(\.snapshot),
+                  notBoarded: flights.filter(\.notBoarded).count)
+    }
+
+    init(snapshots: [FlightSnapshot], notBoarded: Int = 0) {
+        notBoardedCount = notBoarded
         let sorted = snapshots.sorted { ($0.departure.scheduled ?? $0.serviceDate ?? .distantPast) < ($1.departure.scheduled ?? $1.serviceDate ?? .distantPast) }
         canceledCount = sorted.filter { $0.status == .canceled }.count
         flights = sorted.filter { $0.status != .canceled }
@@ -192,7 +201,7 @@ struct PassportStats {
             // Delays: arrival against schedule.
             if s.status == .diverted {
                 buckets[.diverted, default: 0] += 1
-            } else if let m = s.arrival.delayMinutes {
+            } else if let m = s.arrival.actualDelayMinutes {
                 arrivals += 1
                 cumulativeArrival += m
                 let bucket: Bucket = m < 0 ? .early : m < 15 ? .onTime : m < 30 ? .late15 : m < 45 ? .late30 : .late45
@@ -206,7 +215,7 @@ struct PassportStats {
                     }
                 }
             }
-            if let m = s.departure.delayMinutes, !dep.code.isEmpty {
+            if let m = s.departure.actualDelayMinutes, !dep.code.isEmpty {
                 lateByAirport[dep.code, default: Item(key: dep.code, label: dep.countryCode ?? "", count: 0)].count += 1
                 if m > 0 { lateByAirport[dep.code]?.part += 1 }
             }
@@ -221,6 +230,7 @@ struct PassportStats {
             }
         }
         if canceledCount > 0 { buckets[.canceled] = canceledCount }
+        if notBoardedCount > 0 { buckets[.notBoarded] = notBoardedCount }
 
         func rank(_ items: [Item]) -> [Item] {
             items.sorted { $0.count != $1.count ? $0.count > $1.count : $0.key < $1.key }

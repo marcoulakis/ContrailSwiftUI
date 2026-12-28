@@ -36,6 +36,18 @@ final class TrackedFlight {
     var isImported: Bool = false
     /// Last successful update from a live provider (nil: never had live data).
     var liveRefreshedAt: Date?
+    /// Where an imported flight's times came from (Time basis, Source,
+    /// Verification, Original times…), JSON [String: String], kept so the
+    /// detailed CSV export gives them back.
+    var recordData: Data = Data()
+    /// The flight went but the user didn't (trip cancelled, no-show). Listed,
+    /// never counted in the Passport.
+    var notBoarded: Bool = false
+
+    var record: [String: String] {
+        get { (try? JSONDecoder().decode([String: String].self, from: recordData)) ?? [:] }
+        set { recordData = (try? JSONEncoder().encode(newValue)) ?? Data() }
+    }
 
     init(snapshot: FlightSnapshot) {
         key = snapshot.id

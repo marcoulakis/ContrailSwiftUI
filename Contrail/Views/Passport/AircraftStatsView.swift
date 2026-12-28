@@ -15,12 +15,12 @@ struct AircraftStatsView: View {
     @State private var ages: [String: AircraftDetails] = [:]
 
     private var years: [Int] { FlightStats.years(in: flights.map(\.snapshot)) }
-    private var selected: [FlightSnapshot] {
-        flights.filter { f in year.map { Calendar.current.component(.year, from: f.departureDate) == $0 } ?? true }.map(\.snapshot)
+    private var selected: [TrackedFlight] {
+        flights.filter { f in year.map { Calendar.current.component(.year, from: f.departureDate) == $0 } ?? true }
     }
 
     var body: some View {
-        let s = PassportStats(snapshots: selected)
+        let s = PassportStats(flights: selected)
         ScrollView {
             AircraftStatsBody(stats: s, ages: ages)
                 .padding(.bottom, 40)

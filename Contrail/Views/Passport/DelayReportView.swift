@@ -14,12 +14,12 @@ struct DelayReportView: View {
     @Environment(\.dismiss) private var dismiss
 
     private var years: [Int] { FlightStats.years(in: flights.map(\.snapshot)) }
-    private var selected: [FlightSnapshot] {
-        flights.filter { f in year.map { Calendar.current.component(.year, from: f.departureDate) == $0 } ?? true }.map(\.snapshot)
+    private var selected: [TrackedFlight] {
+        flights.filter { f in year.map { Calendar.current.component(.year, from: f.departureDate) == $0 } ?? true }
     }
 
     var body: some View {
-        let s = PassportStats(snapshots: selected)
+        let s = PassportStats(flights: selected)
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 0) {
@@ -71,7 +71,7 @@ struct DelayReportView: View {
             VStack(spacing: 14) {
                 ForEach(PassportStats.Bucket.allCases) { b in
                     HStack(spacing: 16) {
-                        Text(b.title).font(.body.weight(.semibold)).frame(width: 92, alignment: .leading)
+                        Text(b.title).font(.body.weight(.semibold)).lineLimit(1).frame(width: 112, alignment: .leading)
                         GeometryReader { g in
                             ZStack(alignment: .leading) {
                                 Capsule().fill(Color.white.opacity(0.08))

@@ -87,6 +87,14 @@ struct BookingDetailsView: View {
                             }
                         }
                     }
+
+                    section("Did You Fly?") {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Toggle("I didn't board this flight", isOn: Bindable(flight).notBoarded)
+                            Text("For a trip you cancelled or missed while the flight still went. It stays in your list but doesn't count in your Passport.")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)

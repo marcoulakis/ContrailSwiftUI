@@ -24,7 +24,7 @@ struct PassportView: View {
         let past = past
         let years = FlightStats.years(in: past.map(\.snapshot))
         let filtered = year.map { y in past.filter { Calendar.current.component(.year, from: $0.departureDate) == y } } ?? past
-        let stats = PassportStats(snapshots: filtered.map(\.snapshot))
+        let stats = PassportStats(flights: filtered)
         let hasThisYear = past.contains { Calendar.current.component(.year, from: $0.departureDate) == thisYear }
 
         NavigationStack(path: Bindable(appState).passportPath) {
@@ -104,7 +104,7 @@ struct PassportView: View {
 
     private func sharePassport(year: Int?) {
         let list = year.map { y in past.filter { Calendar.current.component(.year, from: $0.departureDate) == y } } ?? past
-        Sharer.share(PassportPage(stats: PassportStats(snapshots: list.map(\.snapshot)), year: year, showsMap: true)
+        Sharer.share(PassportPage(stats: PassportStats(flights: list), year: year, showsMap: true)
             .background(PassportPalette.purple))
     }
 

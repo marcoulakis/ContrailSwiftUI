@@ -125,7 +125,7 @@ struct FlightRow: View {
                         AirlineLogo(code: s.airlineCode, size: 16)
                         Text(FlightNumber.display(s.number)).font(.caption.weight(.medium)).foregroundStyle(.secondary)
                         Spacer(minLength: 4)
-                        trailingStatus(s, now: ctx.date)
+                        trailingStatus(s, now: ctx.date, notBoarded: flight.notBoarded)
                     }
                     (Text(s.departure.airport.displayCity).fontWeight(.semibold)
                      + Text(" to ").foregroundStyle(.secondary)
@@ -200,10 +200,12 @@ struct FlightRow: View {
 
     /// "Landing in 1h 7m", "Arrived 16m late", "Departs On Time"…
     @ViewBuilder
-    private func trailingStatus(_ s: FlightSnapshot, now: Date) -> some View {
+    private func trailingStatus(_ s: FlightSnapshot, now: Date, notBoarded: Bool = false) -> some View {
         let phase = s.livePhase(at: now)
         let soon = (s.departure.best ?? .distantFuture).timeIntervalSince(now) < 24 * 3600
-        if phase == .upcoming && !soon {
+        if notBoarded && phase != .canceled {
+            Text("Not Boarded").font(.caption.weight(.semibold)).foregroundStyle(.orange)
+        } else if phase == .upcoming && !soon {
             Text(Fmt.day(s.departure.scheduled ?? s.serviceDate, in: s.departure.airport.timeZone))
                 .font(.caption).foregroundStyle(.secondary)
         } else {
@@ -222,7 +224,10 @@ struct FlightRow: View {
         switch phase {
         case .canceled: return ("", "Canceled", .red)
         case .diverted: return ("", "Diverted", .red)
-        case .arrived: return ("Arrived", delayWord(s.arrival.delayMinutes), c(arrTone))
+        case .arrived:
+            // Only the schedule is known: don't claim it was on time.
+            guard let m = s.arrival.actualDelayMinutes else { return ("", "Arrived", .secondary) }
+            return ("Arrived", delayWord(m), c(Tone.punctuality(m)))
         case .inAir, .landing:
             let left = max(0, (s.arrival.runway ?? s.arrival.best).map { $0.timeIntervalSince(now) } ?? 0)
             return ("Landing in", Fmt.duration(max(60, left)), c(arrTone))

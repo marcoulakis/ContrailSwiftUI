@@ -17,6 +17,7 @@ struct DataSettingsSection: View {
     @State private var importing = false
     @State private var exporting = false
     @State private var exportDocument: CSVDocument?
+    @State private var exportFormat: FlightCSV.Format = .detailed
     @State private var confirmingDelete = false
     @State private var confirmingDeleteFlights = false
     @State private var message: String?
@@ -26,9 +27,14 @@ struct DataSettingsSection: View {
             Button { importing = true } label: {
                 Label("Import Flights", systemImage: "square.and.arrow.down")
             }
-            Button {
-                exportDocument = CSVDocument(text: FlightCSV.export(flights))
-                exporting = true
+            Menu {
+                ForEach(FlightCSV.Format.allCases) { format in
+                    Button(format.title) {
+                        exportFormat = format
+                        exportDocument = CSVDocument(text: FlightCSV.export(flights, format: format))
+                        exporting = true
+                    }
+                }
             } label: {
                 Label("Export Flights", systemImage: "square.and.arrow.up")
             }
@@ -39,13 +45,13 @@ struct DataSettingsSection: View {
         } header: {
             Text("Your Data")
         } footer: {
-            Text("CSV in the myFlightradar24 format (Date, Flight number, From, To…). Flights already in Contrail are skipped when importing.")
+            Text("Imports the myFlightradar24 CSV and the detailed CSV (scheduled and actual times, delays, status and sources). Exports either one. Flights already in Contrail are skipped when importing.")
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
             handleImport(result)
         }
         .fileExporter(isPresented: $exporting, document: exportDocument, contentType: .commaSeparatedText,
-                      defaultFilename: "contrail-flights") { result in
+                      defaultFilename: exportFormat.filename) { result in
             if case .failure(let error) = result { message = error.localizedDescription }
             else { message = "Exported \(flights.count) flights." }
         }
@@ -138,6 +144,8 @@ enum FlightImporter {
             flight.confirmationCode = entry.confirmationCode
             flight.seatType = entry.seatType
             flight.flightReason = entry.reason
+            flight.record = entry.record
+            flight.notBoarded = entry.notBoarded
             flight.notes = entry.notes
             flight.isImported = true
             context.insert(flight)

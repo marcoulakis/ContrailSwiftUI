@@ -21,12 +21,12 @@ struct PassportDetailView: View {
     @State private var more: Set<String> = []
 
     private var years: [Int] { FlightStats.years(in: flights.map(\.snapshot)) }
-    private var selected: [FlightSnapshot] {
-        flights.filter { f in year.map { Calendar.current.component(.year, from: f.departureDate) == $0 } ?? true }.map(\.snapshot)
+    private var selected: [TrackedFlight] {
+        flights.filter { f in year.map { Calendar.current.component(.year, from: f.departureDate) == $0 } ?? true }
     }
 
     var body: some View {
-        let stats = PassportStats(snapshots: selected)
+        let stats = PassportStats(flights: selected)
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 0) {

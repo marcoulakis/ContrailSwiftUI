@@ -283,6 +283,80 @@ final class FlightCSVTests: XCTestCase {
         XCTAssertEqual(again.entries.first { $0.seat == "14C" }?.confirmationCode, "QWE456")
     }
 
+    // Made-up rows in the detailed layout (fake codes, no real bookings).
+    let detailed = """
+    \u{FEFF}Date,Flight number,From,To,Expected Departure,Departure,Departure Delay (min),Expected Arrival,Arrival,Arrival Delay (min),Status,Expected Duration (min),Actual Duration (min),Time basis,Verification,Checked on,Original Date,Original Dep time,Original Arr time,Original Duration,Airline,Aircraft,Registration,Seat number,Seat type,Flight class,Flight reason,Note,Dep_id,Arr_id,Airline_id,Aircraft_id,Dep time,Arr time,Duration
+    2025-05-21,TK193,São Paulo (GRU),Buenos Aires (EZE),2025-05-21T19:20-03:00,2025-05-21T22:29-03:00,189,2025-05-21T22:25-03:00,2025-05-22T01:22-03:00,177,Completed,185,173,Gate log,"Checked, arrival next day.",2026-12-28,2025-05-21,22:29:00,01:22:00,02:53:00,Turkish Airlines (TK),Airbus A350-900,TC-AAA,,0,1,0,PNR: FAKE01 | e-ticket: 0000000000002,1001,1002,2001,3001,22:29:00,01:22:00,02:53:00
+    2025-03-14,G37715,São Paulo (CGH),Rio de Janeiro (SDU),2025-03-14T12:30-03:00,,,2025-03-14T13:25-03:00,,,Cancelled,55,,Schedule only,,2026-12-28,2025-03-14,12:25:00,13:25:00,01:00:00,GOL Linhas Aéreas (G3),Boeing 737-800,,,0,1,0,PNR: FAKE02,,,,,12:30:00,13:25:00,00:55:00
+    2026-04-09,FR5518,Athens (ATH),Santorini (JTR),2026-04-09T06:15+03:00,,,2026-04-09T07:05+03:00,,,Unverified,50,,Schedule only,,2026-12-28,2026-04-09,06:15:00,,,Ryanair (FR),,,14C,1,1,0,,,,,,06:15:00,07:05:00,00:50:00
+    2026-12-09,IB540,Lisbon (LIS),Madrid (MAD),2026-12-09T06:30+00:00,2026-12-09T06:44+00:00,14,2026-12-09T08:39+01:00,2026-12-09T08:23+01:00,-16,Completed,69,39,Runway,,2026-12-28,2026-12-09,06:30:00,08:39:00,01:09:00,Iberia (IB),,,31A,1,1,0,,,,,,06:44:00,08:23:00,00:39:00
+    2025-08-19,G38831,São Paulo (CGH),Rio de Janeiro (SDU),2025-08-19T16:50-03:00,,,2025-08-19T18:40-03:00,,,Not Boarded,110,,Schedule only,,2026-12-28,2025-08-19,16:50:00,18:40:00,01:50:00,GOL Linhas Aéreas (G3),,,,0,0,0,,,,,,16:50:00,18:40:00,01:50:00
+    """
+
+    func testParsesDetailed() throws {
+        let now = FlightCSV.isoDate("2026-12-28T12:00+00:00")!
+        let r = try FlightCSV.parse(detailed, now: now)
+        XCTAssertEqual(r.entries.count, 5)
+        XCTAssertEqual(r.skippedLines, [])
+        XCTAssertTrue(r.entries[4].notBoarded)
+        XCTAssertEqual(r.entries[4].snapshot.status, .arrived)
+        XCTAssertFalse(r.entries[1].notBoarded)
+
+        let tk = r.entries[0].snapshot
+        // Schedule from "Expected", actual from "Departure"/"Arrival".
+        XCTAssertEqual(tk.departure.scheduled, FlightCSV.isoDate("2025-05-21T19:20-03:00"))
+        XCTAssertEqual(tk.departure.revised, FlightCSV.isoDate("2025-05-21T22:29-03:00"))
+        XCTAssertEqual(tk.arrival.delayMinutes, 177)
+        XCTAssertEqual(tk.status, .arrived)
+        XCTAssertEqual(tk.registration, "TC-AAA")
+        XCTAssertEqual(r.entries[0].confirmationCode, "FAKE01")
+        XCTAssertEqual(r.entries[0].record["Verification"], "Checked, arrival next day.")
+        XCTAssertEqual(r.entries[0].record["Original Dep time"], "22:29:00")
+
+        XCTAssertEqual(r.entries[1].snapshot.status, .canceled)
+        XCTAssertEqual(r.entries[0].record["Airline_id"], "2001")
+        XCTAssertEqual(r.entries[2].record["Status"], "Unverified")
+        XCTAssertEqual(r.entries[2].snapshot.status, .arrived)
+        // Runway basis: actual times are wheels-off / wheels-on too.
+        XCTAssertEqual(r.entries[3].snapshot.departure.runway, FlightCSV.isoDate("2026-12-09T06:44+00:00"))
+    }
+
+    func testDetailedRoundTrips() throws {
+        let now = FlightCSV.isoDate("2026-12-28T12:00+00:00")!
+        let r = try FlightCSV.parse(detailed, now: now)
+        let flights = r.entries.map { e -> TrackedFlight in
+            let f = TrackedFlight(snapshot: e.snapshot)
+            f.seat = e.seat; f.cabin = e.cabin; f.confirmationCode = e.confirmationCode; f.notes = e.notes
+            f.seatType = e.seatType; f.flightReason = e.reason; f.record = e.record; f.notBoarded = e.notBoarded
+            return f
+        }
+        let text = FlightCSV.export(flights, format: .detailed, now: now)
+        let original = FlightCSV.parseRows(detailed).dropFirst().sorted { $0[4] < $1[4] }
+        let exported = FlightCSV.parseRows(text).dropFirst().sorted { $0[4] < $1[4] }
+        XCTAssertEqual(FlightCSV.parseRows(text).first, FlightCSV.detailedHeader)
+        // Every column comes back as it was, except the free-text order of the note.
+        for (a, b) in zip(original, exported) {
+            for (i, name) in FlightCSV.detailedHeader.enumerated() where name != "Note" {
+                XCTAssertEqual(a[i], b[i], "\(a[1]) \(name)")
+            }
+        }
+        // The myFlightradar24 export of the same flights still imports.
+        XCTAssertEqual(try FlightCSV.parse(FlightCSV.export(flights, format: .myFlightradar24)).entries.count, 5)
+    }
+
+    func testCancelledTripIsNotBoarded() throws {
+        // "Cancelled" plus a note saying the traveller didn't go: the flight operated.
+        let csv = detailed.replacingOccurrences(of: "PNR: FAKE02", with: "PNR: FAKE02 | Viagem cancelada - sem embarque.")
+        let e = try FlightCSV.parse(csv, now: FlightCSV.isoDate("2026-12-28T12:00+00:00")!).entries[1]
+        XCTAssertTrue(e.notBoarded)
+        XCTAssertNotEqual(e.snapshot.status, .canceled)
+        // Not boarded: listed, kept out of the numbers.
+        let f = TrackedFlight(snapshot: e.snapshot); f.notBoarded = true
+        let stats = PassportStats(flights: [f])
+        XCTAssertEqual(stats.flightCount, 0)
+        XCTAssertEqual(stats.notBoardedCount, 1)
+    }
+
     func testQuotedFields() {
         let rows = FlightCSV.parseRows("a,\"b, c\",\"d \"\"e\"\"\"\n1,2,3")
         XCTAssertEqual(rows, [["a", "b, c", "d \"e\""], ["1", "2", "3"]])

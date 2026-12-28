@@ -60,6 +60,13 @@ struct FlightEndpoint: Codable, Hashable {
     /// Best available gate time: revised, then predicted, then scheduled.
     var best: Date? { revised ?? predicted ?? scheduled }
 
+    /// Minutes late against an actual (or revised) time; nil when only the
+    /// schedule is known, so a flight with no real times isn't "on time".
+    var actualDelayMinutes: Int? {
+        guard let scheduled, let actual = revised ?? runway else { return nil }
+        return Int((actual.timeIntervalSince(scheduled) / 60).rounded())
+    }
+
     /// Minutes late against schedule (negative when early). Nil without data.
     var delayMinutes: Int? {
         guard let scheduled, let best, best != scheduled else { return scheduled == nil ? nil : 0 }
