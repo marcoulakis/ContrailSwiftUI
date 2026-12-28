@@ -102,6 +102,12 @@ struct SearchFlightsView: View {
             .onSubmit(of: .search) {
                 if let number = results.flightNumber { path.append(.flight(number)) }
             }
+            #if DEBUG
+            .onAppear {
+                let args = ProcessInfo.processInfo.arguments
+                if let i = args.firstIndex(of: "-lookup"), i + 1 < args.count, path.isEmpty { path = [.flight(args[i + 1])] }
+            }
+            #endif
             .navigationDestination(for: SearchRoute.self) { route in
                 switch route {
                 case .flight(let number): FlightLookupView(number: number)
@@ -260,16 +266,23 @@ struct FlightLookupView: View {
                     }
                 }
             }
+
+            if searched && !isSearching && error != ProviderError.missingAPIKey.errorDescription {
+                Section {
+                    NavigationLink {
+                        ManualFlightView(number: number, day: date) { add($0) }
+                    } label: {
+                        Label("Add Manually", systemImage: "square.and.pencil")
+                    }
+                } footer: {
+                    Text(results.isEmpty
+                         ? "No data for \(FlightNumber.display(number)) on this day. Older flights often aren't available: enter the route and times yourself."
+                         : "Not the right flight? Enter the route and times yourself.")
+                }
+            }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .overlay {
-            if searched && results.isEmpty && error == nil && !isSearching {
-                ContentUnavailableView("No Flights",
-                                       systemImage: "airplane.circle",
-                                       description: Text("\(FlightNumber.display(number)) doesn't fly on this day."))
-            }
-        }
         .task(id: date) { await search(date) }
     }
 

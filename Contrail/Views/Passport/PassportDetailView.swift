@@ -402,7 +402,7 @@ struct PassportPage: View {
                     .foregroundStyle(.white.opacity(0.25))
                     .frame(height: 1)
             }
-            VStack(alignment: .leading, spacing: 34) {
+            VStack(alignment: .leading, spacing: 26) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("\(year.map(String.init) ?? "MY") CONTRAIL PASSPORT")
@@ -445,7 +445,7 @@ struct PassportFigures: View {
     @AppStorage(SettingsKeys.units) private var units: DistanceUnit = .miles
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 30) {
+        VStack(alignment: .leading, spacing: 22) {
             HStack(alignment: .top, spacing: 16) {
                 cell("FLIGHTS", PassportNumber(value: "\(stats.flightCount)"))
                 cell("FLIGHT DISTANCE", PassportNumber(distance: units.format(km: stats.distanceKm)))
@@ -474,25 +474,25 @@ struct PassportFigures: View {
 /// with hairline units ("12.614 km", "17h 39m").
 enum PassportType {
     static let lavender = Color(red: 0.72, green: 0.68, blue: 1)
-    static let title = Font.system(size: 30, weight: .medium).width(.condensed)
-    static let kind = Font.system(size: 17, weight: .semibold).width(.condensed)
-    static let label = Font.system(size: 19, weight: .regular).width(.condensed)
-    static let mrz = Font.system(size: 15, weight: .light, design: .monospaced)
+    static let title = Font.system(size: 24, weight: .medium).width(.condensed)
+    static let kind = Font.system(size: 14, weight: .semibold).width(.condensed)
+    static let label = Font.system(size: 15, weight: .regular).width(.condensed)
+    static let mrz = Font.system(size: 13, weight: .light, design: .monospaced)
 }
 
 struct PassportNumber: View {
     var parts: [(String, Bool)]
-    var size: CGFloat = 44
+    var size: CGFloat = 34
 
-    init(value: String, size: CGFloat = 44) { parts = [(value, true)]; self.size = size }
+    init(value: String, size: CGFloat = 34) { parts = [(value, true)]; self.size = size }
     /// "130.393 km" → bold number, thin unit.
-    init(distance: String, size: CGFloat = 44) {
+    init(distance: String, size: CGFloat = 34) {
         if let i = distance.lastIndex(of: " ") {
             parts = [(String(distance[..<i]), true), (" " + distance[distance.index(after: i)...], false)]
         } else { parts = [(distance, true)] }
         self.size = size
     }
-    init(seconds: TimeInterval, size: CGFloat = 44) {
+    init(seconds: TimeInterval, size: CGFloat = 34) {
         let total = Int((seconds / 60).rounded())
         let h = total / 60, m = total % 60
         parts = h > 0 ? [("\(h)", true), ("h ", false), ("\(m)", true), ("m", false)] : [("\(m)", true), ("m", false)]
@@ -510,7 +510,7 @@ struct PassportNumber: View {
 
 /// Iridescent square with a plane, top right of the page.
 struct HoloBadge: View {
-    var size: CGFloat = 48
+    var size: CGFloat = 40
     var body: some View {
         RoundedRectangle(cornerRadius: size * 0.2, style: .continuous)
             .fill(LinearGradient(colors: [Color(red: 0.98, green: 0.86, blue: 0.95), Color(red: 0.82, green: 0.78, blue: 1),

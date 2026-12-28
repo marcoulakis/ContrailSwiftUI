@@ -265,3 +265,124 @@ struct FlightResultRow: View {
         }
     }
 }
+
+// MARK: - Manual entry
+
+/// Add a flight the data provider doesn't know (usually an old one):
+/// route and local times typed in by hand.
+struct ManualFlightView: View {
+    let number: String
+    let day: Date
+    var onAdd: (FlightSnapshot) -> Void
+
+    @State private var from: AirportInfo?
+    @State private var to: AirportInfo?
+    @State private var picking: Endpoint?
+    @State private var departs = Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: .now)!
+    @State private var arrives = Calendar.current.date(bySettingHour: 11, minute: 0, second: 0, of: .now)!
+    @State private var knowsTimes = true
+    @State private var aircraft = ""
+
+    enum Endpoint: Identifiable { case from, to; var id: Self { self } }
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("Flight", value: FlightNumber.display(number))
+                LabeledContent("Date", value: day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).year()))
+            }
+            Section("Route") {
+                airportRow("From", from) { picking = .from }
+                airportRow("To", to) { picking = .to }
+            }
+            Section {
+                Toggle("I know the times", isOn: $knowsTimes)
+                if knowsTimes {
+                    DatePicker("Departs", selection: $departs, displayedComponents: .hourAndMinute)
+                    DatePicker("Arrives", selection: $arrives, displayedComponents: .hourAndMinute)
+                }
+            } header: {
+                Text("Local Times")
+            } footer: {
+                Text(knowsTimes ? "In each airport's own time. An arrival earlier than the departure counts as the next day."
+                                : "Without times the flight still counts for distance, airports and countries.")
+            }
+            Section("Aircraft (optional)") {
+                TextField("A320, 787-9…", text: $aircraft)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.characters)
+            }
+        }
+        .navigationTitle("Add Manually")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Add") { if let s = snapshot() { onAdd(s) } }
+                    .disabled(from == nil || to == nil || from?.code == to?.code)
+            }
+        }
+        .sheet(item: $picking) { which in
+            AirportPicker { a in
+                if which == .from { from = a } else { to = a }
+                picking = nil
+            }
+        }
+    }
+
+    private func airportRow(_ title: String, _ airport: AirportInfo?, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Text(title).foregroundStyle(.primary)
+                Spacer()
+                if let airport {
+                    Text([airport.iata, airport.city].compactMap { $0 }.joined(separator: " · ")).foregroundStyle(.secondary)
+                } else {
+                    Text("Choose").foregroundStyle(Color.accentColor)
+                }
+            }
+        }
+    }
+
+    func snapshot() -> FlightSnapshot? {
+        guard let from, let to else { return nil }
+        let hm = { (d: Date) in Calendar.current.dateComponents([.hour, .minute], from: d) }
+        return ManualFlight.make(number: number, day: Calendar.current.dateComponents([.year, .month, .day], from: day),
+                                 from: from, to: to,
+                                 departs: knowsTimes ? hm(departs) : nil, arrives: knowsTimes ? hm(arrives) : nil,
+                                 aircraft: aircraft)
+    }
+}
+
+/// Builds a hand-entered flight.
+enum ManualFlight {
+    /// `day` is the local departure day; times are local hour and minute at each airport.
+    static func make(number: String, day: DateComponents, from: AirportInfo, to: AirportInfo,
+                     departs: DateComponents?, arrives: DateComponents?, aircraft: String = "", now: Date = .now) -> FlightSnapshot {
+        func local(_ hm: DateComponents, _ tz: TimeZone) -> Date? {
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = tz
+            return cal.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: hm.hour, minute: hm.minute))
+        }
+        var depTime: Date?, arrTime: Date?
+        if let departs, let arrives, let dep = local(departs, from.timeZone), var arr = local(arrives, to.timeZone) {
+            // An arrival "before" the departure is the next day (23:55 → 02:30).
+            var guardCount = 0
+            while arr <= dep && guardCount < 3 { arr.addTimeInterval(86_400); guardCount += 1 }
+            depTime = dep; arrTime = arr
+        }
+        let serviceDate = local(DateComponents(hour: 12, minute: 0), from.timeZone)
+        let display = FlightNumber.display(number)
+        let brand = Directory.airline(iata: String(display.prefix(while: { $0 != " " })))
+        let model = aircraft.trimmingCharacters(in: .whitespaces)
+        var s = FlightSnapshot(
+            number: display,
+            airline: AirlineInfo(name: brand?.name ?? "", iata: brand?.iata, icao: brand?.icao),
+            status: (arrTime ?? serviceDate ?? now) < now ? .arrived : .scheduled,
+            departure: FlightEndpoint(airport: from, scheduled: depTime),
+            arrival: FlightEndpoint(airport: to, scheduled: arrTime),
+            aircraftModel: model.isEmpty ? nil : model
+        )
+        s.serviceDate = serviceDate
+        return s
+    }
+}

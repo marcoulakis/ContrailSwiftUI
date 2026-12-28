@@ -336,6 +336,35 @@ final class AddFlightTests: XCTestCase {
         XCTAssertNil(p("banana"))
     }
 
+    func testPastDays() {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Europe/Madrid")!
+        let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 27, hour: 12))!
+        let br = Locale(identifier: "pt_BR")
+        func c(_ s: String) -> [DateComponents] {
+            DayParser.candidates(s, now: now, calendar: cal, locale: br).map { cal.dateComponents([.year, .month, .day], from: $0) }
+        }
+        // No year: next May first, the May just gone second.
+        XCTAssertEqual(c("10/5"), [DateComponents(year: 2027, month: 5, day: 10), DateComponents(year: 2026, month: 5, day: 10)])
+        XCTAssertEqual(c("10/5/2023"), [DateComponents(year: 2023, month: 5, day: 10)])
+        XCTAssertEqual(c("ontem"), [DateComponents(year: 2026, month: 12, day: 26)])
+    }
+
+    func testManualFlight() {
+        let gru = Directory.airports.first { $0.iata == "GRU" }!
+        let lis = Directory.airports.first { $0.iata == "LIS" }!
+        let s = ManualFlight.make(number: "tp82", day: DateComponents(year: 2023, month: 5, day: 10), from: gru, to: lis,
+                                  departs: DateComponents(hour: 22, minute: 5), arrives: DateComponents(hour: 11, minute: 50))
+        XCTAssertEqual(s.number, "TP 82")
+        XCTAssertEqual(s.status, .arrived)
+        // 22:05 São Paulo (UTC-3) → 11:50 next day Lisbon (UTC+1): 9h 45m.
+        XCTAssertEqual(s.arrival.scheduled!.timeIntervalSince(s.departure.scheduled!), 9 * 3600 + 45 * 60)
+        let noTimes = ManualFlight.make(number: "TP82", day: DateComponents(year: 2023, month: 5, day: 10), from: gru, to: lis,
+                                        departs: nil, arrives: nil)
+        XCTAssertNil(noTimes.departure.scheduled)
+        XCTAssertNotNil(noTimes.serviceDate)
+        XCTAssertGreaterThan(noTimes.resolvedDistanceKm ?? 0, 7000)
+    }
+
     func testCalendarFlightNumbers() {
         XCTAssertEqual(CalendarImporter.flightNumbers(in: "Flight to Athens (A3 701)"), ["A3701"])
         XCTAssertEqual(CalendarImporter.flightNumbers(in: "Voo IB-3166 e depois LA8084"), ["IB3166", "LA8084"])

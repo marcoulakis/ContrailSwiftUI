@@ -2,8 +2,9 @@
 //  DayPicker.swift
 //  Contrail
 //
-//  Pick a departure day: type it ("10/5", "Friday", "tomorrow", "amanhã")
-//  or tap it in a scrolling run of month grids.
+//  Pick a departure day: type it ("10/5", "10/5/2023", "Friday",
+//  "yesterday", "amanhã") or tap it in a scrolling run of month grids
+//  that reaches years back, for flights already flown.
 //
 
 import SwiftUI
@@ -15,46 +16,58 @@ struct DayPicker: View {
     var onPick: (Date) -> Void
 
     @State private var typed = ""
+    @State private var shownMonth: Date?
     @FocusState private var typing: Bool
     private let calendar = Calendar.current
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    HStack(spacing: 10) {
-                        Image(systemName: "calendar").foregroundStyle(.secondary)
-                        TextField("10/5, Friday or tomorrow", text: $typed)
-                            .focused($typing)
-                            .submitLabel(.go)
-                            .autocorrectionDisabled()
-                            .onSubmit { if let d = DayParser.parse(typed) { onPick(d) } }
-                        if let d = DayParser.parse(typed) {
-                            Button(d.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))) { onPick(d) }
-                                .font(.subheadline.weight(.semibold))
-                                .buttonStyle(.borderedProminent)
-                                .controlSize(.small)
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        VStack(spacing: 12) {
+            HStack(spacing: 10) {
+                Image(systemName: "calendar").foregroundStyle(.secondary)
+                TextField("10/5, 10/5/2023, Friday or yesterday", text: $typed)
+                    .focused($typing)
+                    .submitLabel(.go)
+                    .autocorrectionDisabled()
+                    .onSubmit { if let d = DayParser.parse(typed) { onPick(d) } }
+                ForEach(Array(DayParser.candidates(typed).enumerated()), id: \.offset) { i, d in
+                    Button(label(d)) { onPick(d) }
+                        .font(.subheadline.weight(.semibold))
+                        .buttonStyle(i == 0 ? AnyPrimitiveButtonStyle(.borderedProminent) : AnyPrimitiveButtonStyle(.bordered))
+                        .controlSize(.small)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .padding(.horizontal, 16)
 
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 22) {
                     ForEach(months, id: \.self) { month in
                         monthGrid(month).id(month)
                     }
                 }
+                .scrollTargetLayout()
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
             }
-            .onAppear { proxy.scrollTo(startOfMonth(selected ?? .now), anchor: .top) }
+            // Opens on this month; earlier years are a scroll up.
+            .scrollPosition(id: $shownMonth, anchor: .top)
+            .onAppear { shownMonth = startOfMonth(selected ?? .now) }
         }
     }
 
-    /// One month back, eleven ahead.
+    /// Ten years back (past flights for the Passport), eleven months ahead.
     private var months: [Date] {
-        let first = startOfMonth(calendar.date(byAdding: .month, value: -1, to: .now)!)
-        return (0..<13).compactMap { calendar.date(byAdding: .month, value: $0, to: first) }
+        let first = startOfMonth(calendar.date(byAdding: .month, value: -120, to: .now)!)
+        return (0..<132).compactMap { calendar.date(byAdding: .month, value: $0, to: first) }
+    }
+
+    /// "Fri 10 May", with the year when it isn't this year.
+    private func label(_ d: Date) -> String {
+        calendar.component(.year, from: d) == calendar.component(.year, from: .now)
+            ? d.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+            : d.formatted(.dateTime.day().month(.abbreviated).year())
     }
 
     private func startOfMonth(_ d: Date) -> Date {
@@ -76,9 +89,10 @@ struct DayPicker: View {
                 ForEach(Array(ordered.enumerated()), id: \.offset) { _, s in
                     Text(s.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 }
-                ForEach(0..<lead, id: \.self) { _ in Color.clear.frame(height: 40) }
-                ForEach(1...days, id: \.self) { day in
-                    let date = calendar.date(byAdding: .day, value: day - 1, to: month)!
+                ForEach((0..<lead).map { -1 - $0 }, id: \.self) { _ in Color.clear.frame(height: 40) }
+                // Ids kept apart from the headers (0–6) and blanks (negative).
+                ForEach((1...days).map { $0 + 100 }, id: \.self) { id in
+                    let date = calendar.date(byAdding: .day, value: id - 101, to: month)!
                     dayCell(date)
                 }
             }
@@ -109,6 +123,18 @@ struct DayPicker: View {
 
 /// Understands quick ways of typing a day.
 enum DayParser {
+    /// The parsed day, plus the other reading when the year was left out:
+    /// "10/5" offers next May and the May just gone, for past flights.
+    static func candidates(_ raw: String, now: Date = .now, calendar: Calendar = .current, locale: Locale = .current) -> [Date] {
+        guard let d = parse(raw, now: now, calendar: calendar, locale: locale) else { return [] }
+        let parts = raw.split(whereSeparator: { "/.-".contains($0) }).compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+        let today = calendar.startOfDay(for: now)
+        if parts.count == 2, d > today, let earlier = calendar.date(byAdding: .year, value: -1, to: d), earlier < today {
+            return [d, earlier]
+        }
+        return [d]
+    }
+
     static func parse(_ raw: String, now: Date = .now, calendar: Calendar = .current, locale: Locale = .current) -> Date? {
         let text = raw.trimmingCharacters(in: .whitespaces).lowercased()
             .folding(options: .diacriticInsensitive, locale: nil)
@@ -151,4 +177,11 @@ enum DayParser {
         if parts.count == 2, date < add(-31) { date = calendar.date(byAdding: .year, value: 1, to: date)! }
         return date
     }
+}
+
+/// Lets one button pick its style at run time.
+struct AnyPrimitiveButtonStyle: PrimitiveButtonStyle {
+    private let make: (Configuration) -> AnyView
+    init<S: PrimitiveButtonStyle>(_ style: S) { make = { AnyView(style.makeBody(configuration: $0)) } }
+    func makeBody(configuration: Configuration) -> some View { make(configuration) }
 }

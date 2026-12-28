@@ -218,7 +218,7 @@ private struct PassportCard: View {
         VStack(alignment: .leading, spacing: 26) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(year.map(String.init) ?? "ALL-TIME") CONTRAIL PASSPORT").font(PassportType.title.weight(.medium))
+                    Text("\(year.map(String.init) ?? "ALL-TIME") CONTRAIL PASSPORT").font(.system(size: 21, weight: .medium).width(.condensed))
                         .tracking(1).lineLimit(1).minimumScaleFactor(0.5)
                     PassportKindLine(font: PassportType.kind).foregroundStyle(PassportType.lavender)
                 }
@@ -228,16 +228,16 @@ private struct PassportCard: View {
             }
             VStack(alignment: .leading, spacing: 22) {
                 HStack(alignment: .top, spacing: 16) {
-                    figure("FLIGHTS", PassportNumber(value: "\(stats.flightCount)", size: 38),
+                    figure("FLIGHTS", PassportNumber(value: "\(stats.flightCount)", size: 30),
                            sub: stats.longHaul > 0 ? "\(stats.longHaul) long haul" : nil)
-                    figure("DISTANCE", PassportNumber(distance: units.format(km: stats.distanceKm), size: 38),
+                    figure("DISTANCE", PassportNumber(distance: units.format(km: stats.distanceKm), size: 30),
                            sub: "\(PassportFormat.multiple(stats.timesAroundEarth))x around the world")
                 }
                 HStack(alignment: .top, spacing: 16) {
-                    figure("FLIGHT TIME", PassportNumber(seconds: stats.flightSeconds, size: 38), sub: nil)
+                    figure("FLIGHT TIME", PassportNumber(seconds: stats.flightSeconds, size: 30), sub: nil)
                     HStack(alignment: .top, spacing: 12) {
-                        figure("AIRPORTS", PassportNumber(value: "\(stats.airports.count)", size: 38), sub: nil)
-                        figure("AIRLINES", PassportNumber(value: "\(stats.airlines.count)", size: 38), sub: nil)
+                        figure("AIRPORTS", PassportNumber(value: "\(stats.airports.count)", size: 30), sub: nil)
+                        figure("AIRLINES", PassportNumber(value: "\(stats.airlines.count)", size: 30), sub: nil)
                     }
                 }
             }

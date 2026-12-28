@@ -369,7 +369,7 @@ struct PassportKindLine: View {
     var font: Font = .headline
     var body: some View {
         HStack(spacing: 8) {
-            EPassportSymbol().frame(width: 26, height: 15)
+            EPassportSymbol().frame(width: 21, height: 12)
             Text("PASSPORT • PASS • PASAPORTE")
         }
         .font(font)
