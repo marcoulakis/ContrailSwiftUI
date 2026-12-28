@@ -23,7 +23,7 @@ struct AircraftStatsView: View {
         let s = PassportStats(flights: selected)
         ScrollView {
             AircraftStatsBody(stats: s, ages: ages)
-                .padding(.bottom, 40)
+                .padding(.bottom, 70)
         }
         .background(AircraftBackground().ignoresSafeArea())
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -59,7 +59,7 @@ struct AircraftStatsBody: View {
 
     var body: some View {
         let s = stats
-        VStack(alignment: .leading, spacing: 34) {
+        VStack(alignment: .leading, spacing: 24) {
             HStack(alignment: .top, spacing: 10) {
                 column("Total Aircraft", value: "\(s.aircraftTotal)", sub: nil,
                        tag: s.topMaker.map { "\(PassportFormat.percent($0.share)) \($0.name)" })
@@ -77,7 +77,7 @@ struct AircraftStatsBody: View {
             if let top = s.aircraft.first {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Most flown aircraft").font(.title3.weight(.semibold))
-                    Text(AircraftModels.shortName(top.key)).font(.system(size: 55, weight: .medium))
+                    Text(AircraftModels.shortName(top.key)).font(.system(size: 44, weight: .medium))
                         .lineLimit(1).minimumScaleFactor(0.5)
                     Text("\(flights(top.count))\(top.value >= 3600 ? " • \(Int((top.value / 3600).rounded())) hours" : "")")
                         .font(.title3).foregroundStyle(PassportPalette.navy.opacity(0.75))
@@ -90,25 +90,28 @@ struct AircraftStatsBody: View {
                         .frame(width: (g.size.width - 30) * max(0.55, f))
                         .padding(.leading, 18)
                 }
-                .frame(height: 120)
+                .frame(height: 110)
 
-                VStack(alignment: .leading, spacing: 26) {
+                VStack(alignment: .leading, spacing: 14) {
                     ForEach(Array(s.aircraft.dropFirst().prefix(8).enumerated()), id: \.element.id) { i, a in
                         GeometryReader { g in
-                            let indent = Double(min(i, 3)) * g.size.width * 0.17
+                            // Stepped to the right in order, but the whole plane stays on screen.
+                            let indent = Double(min(i, 3)) * g.size.width * 0.06
+                            let label = g.size.width * 0.27
+                            let room = g.size.width - 22 - indent - label - 14
                             let f = AircraftModels.length(AircraftModels.key(for: a.key) ?? "") / longest
                             HStack(alignment: .center, spacing: 0) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(AircraftModels.shortName(a.key)).font(.title3.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7)
                                     Text(flights(a.count)).font(.body).foregroundStyle(PassportPalette.navy.opacity(0.7))
                                 }
-                                .frame(width: g.size.width * 0.27, alignment: .leading)
+                                .frame(width: label, alignment: .leading)
                                 PlaneSide(model: a.key, airline: nil)
-                                    .frame(width: g.size.width * max(0.5, f))
+                                    .frame(width: room * max(0.55, f))
                             }
                             .padding(.leading, 22 + indent)
                         }
-                        .frame(height: 78)
+                        .frame(height: 70)
                     }
                 }
                 .clipped()
@@ -132,7 +135,7 @@ struct AircraftStatsBody: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.6)
             Text(value).font(.system(size: 29, weight: .regular)).lineLimit(1).minimumScaleFactor(0.5)
-            Text(sub ?? " ").font(.body).foregroundStyle(PassportPalette.navy.opacity(0.7))
+            if let sub { Text(sub).font(.body).foregroundStyle(PassportPalette.navy.opacity(0.7)) }
             if let tag {
                 Text(tag)
                     .font(.system(.body, design: .monospaced))
@@ -140,7 +143,7 @@ struct AircraftStatsBody: View {
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .background(Color.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .padding(.top, 18)
+                    .padding(.top, 6)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
