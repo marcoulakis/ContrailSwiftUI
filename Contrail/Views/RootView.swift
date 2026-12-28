@@ -109,6 +109,8 @@ struct RootView: View {
         if args.contains("-large") { appState.detent = .large }
         if args.contains("-openSearch") { appState.selectedTab = .search }
         if args.contains("-openFirst"), let key = flights.first(where: { !$0.isPast() })?.key { appState.open(key) }
+        if let i = args.firstIndex(of: "-openFlight"), i + 1 < args.count,
+           let key = flights.first(where: { $0.flightNumber == args[i + 1] })?.key { appState.open(key) }
     }
     #endif
 }

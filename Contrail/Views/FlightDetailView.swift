@@ -160,8 +160,11 @@ struct FlightDetailView: View {
     }
 
     private func banner(_ s: FlightSnapshot, now: Date) -> some View {
-        let tone = Tone.status(s)
-        let color = tone == .neutral ? Color.green : tone.color
+        let done = s.status == .arrived && !flight.notBoarded
+        let tone = done ? Tone.punctuality(s.arrival.actualDelayMinutes) : Tone.status(s)
+        let color: Color = flight.notBoarded && s.status != .canceled ? .orange
+            : done && s.arrival.actualDelayMinutes == nil ? .secondary
+            : tone == .neutral ? .green : tone.color
         let (title, detail) = bannerText(s, now: now)
         return VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.headline)
@@ -183,11 +186,26 @@ struct FlightDetailView: View {
             if let d = leg.delayMinutes, d >= 15 { return "Your plane's previous flight is \(Fmt.duration(Double(d) * 60)) late" }
             return "Your plane comes in from \(leg.from.displayCity) first"
         }
+        if flight.notBoarded && s.status != .canceled {
+            return ("Not Boarded", ["The flight went without you", totalLine(s)].compactMap { $0 }.joined(separator: " · "))
+        }
         switch s.status {
         case .canceled: return ("Canceled", "Check with the airline for rebooking options")
-        case .diverted: return ("Diverted", nil)
+        case .diverted: return ("Diverted", totalLine(s))
         case .arrived:
-            return ("Landed \(Fmt.relative(s.arrival.runway ?? s.arrival.best, now: now))", s.arrival.baggageBelt.map { "Bags at belt \($0)" })
+            // "Arrived 1h 44m Late" / "Arrived 13m Early" / "Arrived On Time";
+            // just "Arrived" when only the schedule is known.
+            let title: String = switch s.arrival.actualDelayMinutes {
+            case nil: "Arrived"
+            case let m? where m >= 5: "Arrived \(Fmt.duration(Double(m) * 60)) Late"
+            case let m? where m <= -5: "Arrived \(Fmt.duration(Double(-m) * 60)) Early"
+            default: "Arrived On Time"
+            }
+            // Bags only matter just after landing.
+            let landed = s.arrival.runway ?? s.arrival.best
+            let bags = landed.map { now.timeIntervalSince($0) < 3 * 3600 } == true ? s.arrival.baggageBelt.map { "Bags at belt \($0)" } : nil
+            let detail = [totalLine(s), bags].compactMap { $0 }.joined(separator: " · ")
+            return (title, detail.isEmpty ? nil : detail)
         case .boarding: return ("Boarding now", s.departure.gate.map { "Gate \($0)" })
         case .gateClosed: return ("Gate closed", nil)
         default:
@@ -202,13 +220,24 @@ struct FlightDetailView: View {
         }
     }
 
+    /// "Total 14h 47m • 10.557 km": gate to gate, actual times when known.
+    private func totalLine(_ s: FlightSnapshot) -> String? {
+        let dep = s.departure.revised ?? s.departure.scheduled, arr = s.arrival.revised ?? s.arrival.scheduled
+        let time = (dep != nil && arr != nil && arr! > dep!) ? Fmt.duration(arr!.timeIntervalSince(dep!)) : nil
+        let distance = s.resolvedDistanceKm.map { units.format(km: $0) }
+        let parts = [time, distance].compactMap { $0 }
+        return parts.isEmpty ? nil : "Total " + parts.joined(separator: " • ")
+    }
+
     // MARK: Departure / arrival
 
     private func endpoint(_ s: FlightSnapshot, isDeparture: Bool, now: Date) -> some View {
         let e = isDeparture ? s.departure : s.arrival
         let tz = e.airport.timeZone
+        // A finished flight with only its schedule: no punctuality to show.
+        let scheduleOnly = s.status.isFinal && e.actualDelayMinutes == nil
         let tone = s.status == .canceled ? Tone.canceled : Tone.punctuality(e.delayMinutes)
-        let timeColor: Color = e.best == nil ? .secondary : (tone == .neutral ? .green : tone.color)
+        let timeColor: Color = e.best == nil || scheduleOnly ? .secondary : (tone == .neutral ? .green : tone.color)
         let verb = isDeparture ? (s.status.isAirborne || s.status.isFinal ? "Departed" : "Departs")
                                : (s.status == .arrived ? "Arrived" : "Arrives")
 
@@ -231,12 +260,14 @@ struct FlightDetailView: View {
                     .minimumScaleFactor(0.6)
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 6) {
+                    // After the flight, empty chips ("--") are just noise.
+                    let over = s.status.isFinal
                     HStack(spacing: 8) {
                         if isDeparture {
-                            InfoChip(symbol: "arrow.up.right", value: e.gate)
+                            if !over || e.gate != nil { InfoChip(symbol: "arrow.up.right", value: e.gate) }
                         } else {
-                            InfoChip(symbol: "suitcase.cart.fill", value: e.baggageBelt)
-                            InfoChip(value: e.gate)
+                            if !over || e.baggageBelt != nil { InfoChip(symbol: "suitcase.cart.fill", value: e.baggageBelt) }
+                            if !over || e.gate != nil { InfoChip(value: e.gate) }
                         }
                     }
                     if let t = e.terminal { Text("Terminal \(t)").font(.subheadline).foregroundStyle(.secondary) }
@@ -244,9 +275,9 @@ struct FlightDetailView: View {
             }
 
             HStack(spacing: 6) {
-                Text(punctualityLabel(e, status: s.status)).foregroundStyle(timeColor)
+                Text(scheduleOnly ? "Scheduled time" : punctualityLabel(e, status: s.status)).foregroundStyle(timeColor)
                 Text("·").foregroundStyle(.secondary)
-                Text("\(verb) \(Fmt.relative(e.runway ?? e.best, now: now))").foregroundStyle(.secondary)
+                Text("\(verb) \(when(e.runway ?? e.best, in: tz, now: now))").foregroundStyle(.secondary)
             }
             .font(.subheadline.weight(.medium))
 
@@ -255,6 +286,16 @@ struct FlightDetailView: View {
             }
         }
         .padding(.top, 8)
+    }
+
+    /// "2h ago" / "in 3h" when close; the date once it's more than two days away.
+    private func when(_ date: Date?, in tz: TimeZone, now: Date) -> String {
+        guard let date else { return "" }
+        if abs(date.timeIntervalSince(now)) < 2 * 86_400 { return Fmt.relative(date, now: now) }
+        let f = DateFormatter()
+        f.timeZone = tz
+        f.setLocalizedDateFormatFromTemplate(Calendar.current.isDate(date, equalTo: now, toGranularity: .year) ? "EEE d MMM" : "d MMM yyyy")
+        return "on " + f.string(from: date)
     }
 
     private func punctualityLabel(_ e: FlightEndpoint, status: FlightStatus) -> String {
