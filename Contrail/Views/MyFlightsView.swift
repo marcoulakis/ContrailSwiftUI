@@ -155,7 +155,9 @@ struct FlightRow: View {
         let skipped = notBoarded && phase != .upcoming && phase != .canceled
         if let (symbol, label) = skipped ? ("person.slash", "NOT\nBOARDED") : Self.phaseBadge(phase) {
             VStack(spacing: 5) {
-                Image(systemName: symbol)
+                Group {
+                    if skipped { NotBoardedIcon() } else { Image(systemName: symbol) }
+                }
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(skipped ? Color.orange : Color.primary)
                     .frame(width: 34, height: 34)
@@ -267,4 +269,20 @@ struct FlightRow: View {
     MyFlightsView()
         .environment(AppState())
         .modelContainer(PreviewData.container)
+}
+
+/// A person walking away (to the left, out of the row) with a stroke
+/// through it: the flight went, you didn't.
+struct NotBoardedIcon: View {
+    var body: some View {
+        Image(systemName: "figure.walk")
+            .scaleEffect(x: -1, y: 1)
+            .overlay {
+                Capsule()
+                    .frame(width: 2.2, height: 22)
+                    .rotationEffect(.degrees(-40))
+                    .overlay(Capsule().stroke(Color(.systemBackground), lineWidth: 1.2).frame(width: 2.2, height: 22).rotationEffect(.degrees(-40)))
+            }
+            .accessibilityLabel("Not boarded")
+    }
 }
