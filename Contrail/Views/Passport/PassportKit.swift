@@ -263,19 +263,12 @@ struct ShowMoreButton: View {
     }
 }
 
-/// Flag emoji filling a circle.
+/// Round flag icon.
 struct FlagCircle: View {
     let code: String
     var size: CGFloat = 26
 
-    var body: some View {
-        Text(Regions.flag(code))
-            .font(.system(size: size * 1.35))
-            .frame(width: size, height: size)
-            .clipShape(Circle())
-            .overlay(Circle().strokeBorder(Color.black.opacity(0.15)))
-            .accessibilityHidden(true)
-    }
+    var body: some View { CountryFlag(code: code, size: size) }
 }
 
 /// "Thessaloniki ➜ Athens / A3 123 • 24 Nov 2026 / value".
@@ -350,5 +343,35 @@ struct ScrollChevron: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
             .accessibilityHidden(true)
+    }
+}
+
+/// The international biometric passport (e-passport) symbol: a circle
+/// between two bands, 1.75:1.
+struct EPassportSymbol: Shape {
+    func path(in rect: CGRect) -> Path {
+        let h = min(rect.height, rect.width / 1.75), w = h * 1.75
+        let o = CGPoint(x: rect.midX - w / 2, y: rect.midY - h / 2)
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        var bands = Path()
+        bands.addRect(CGRect(x: o.x, y: o.y, width: w, height: h * 0.45))
+        bands.addRect(CGRect(x: o.x, y: o.y + h * 0.55, width: w, height: h * 0.45))
+        let outer = h / 3, inner = h * 0.2333
+        let ring = Path(ellipseIn: CGRect(x: c.x - outer, y: c.y - outer, width: outer * 2, height: outer * 2))
+        let dot = Path(ellipseIn: CGRect(x: c.x - inner, y: c.y - inner, width: inner * 2, height: inner * 2))
+        return bands.subtracting(ring).union(dot)
+    }
+}
+
+/// "PASSPORT • PASS • PASAPORTE" with the e-passport symbol.
+struct PassportKindLine: View {
+    var font: Font = .headline
+    var body: some View {
+        HStack(spacing: 8) {
+            EPassportSymbol().frame(width: 26, height: 15)
+            Text("PASSPORT • PASS • PASAPORTE")
+        }
+        .font(font)
+        .accessibilityElement(children: .combine)
     }
 }

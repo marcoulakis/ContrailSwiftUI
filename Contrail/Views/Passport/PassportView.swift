@@ -31,7 +31,7 @@ struct PassportView: View {
             ScrollViewReader { proxy in
             ScrollView {
                 if past.isEmpty {
-                    ContentUnavailableView("No Flights Yet", systemImage: "person.text.rectangle",
+                    ContentUnavailableView("No Flights Yet", image: "passport",
                                            description: Text("Flights you take appear in your passport after they land."))
                         .padding(.top, 60)
                 } else {
@@ -181,6 +181,7 @@ private struct PassportBook: View {
                         }
                         .foregroundStyle(PassportPalette.gold)
                         Text(String(year)).font(.system(size: 9, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+                        EPassportSymbol().fill(PassportPalette.gold).frame(width: 14, height: 8)
                     }
                 }
                 .frame(width: 78, height: 104)
@@ -219,8 +220,7 @@ private struct PassportCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(year.map(String.init) ?? "ALL-TIME") CONTRAIL PASSPORT").font(.title3.weight(.medium))
                         .lineLimit(1).minimumScaleFactor(0.6)
-                    Label("PASSPORT • PASS • PASAPORTE", systemImage: "person.text.rectangle.fill")
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.55))
+                    PassportKindLine(font: .subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.55))
                 }
                 Spacer()
                 Button(action: onShare) { Image(systemName: "square.and.arrow.up").font(.title3) }
@@ -249,6 +249,7 @@ private struct PassportCard: View {
                            startPoint: .top, endPoint: .bottom),
             in: RoundedRectangle(cornerRadius: 24, style: .continuous)
         )
+        .holographic(intensity: 0.8, lean: 4, cornerRadius: 24)
     }
 
     private func figure(_ title: String, _ value: String, sub: String?) -> some View {

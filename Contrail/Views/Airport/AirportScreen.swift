@@ -143,7 +143,7 @@ struct AirportHeader: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.75)
                 HStack(spacing: 8) {
-                    Text(airport.flag).font(.system(size: 18))
+                    CountryFlag(code: airport.countryCode, size: 20)
                     Text(place.uppercased())
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)

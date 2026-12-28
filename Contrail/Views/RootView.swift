@@ -74,14 +74,14 @@ struct RootView: View {
         if #available(iOS 18.0, *) {
             TabView(selection: $appState.selectedTab) {
                 Tab("My Flights", systemImage: "airplane", value: AppTab.flights) { MyFlightsView() }
-                Tab("Passport", systemImage: "person.text.rectangle", value: AppTab.passport) { PassportView() }
+                Tab("Passport", image: "passport", value: AppTab.passport) { PassportView() }
                 Tab("Search", systemImage: "magnifyingglass", value: AppTab.search, role: .search) { SearchFlightsView() }
             }
             .modifier(LiquidGlassTabBar(liveFlight: liveFlight) { appState.open($0) })
         } else {
             TabView(selection: $appState.selectedTab) {
                 MyFlightsView().tabItem { Label("My Flights", systemImage: "airplane") }.tag(AppTab.flights)
-                PassportView().tabItem { Label("Passport", systemImage: "person.text.rectangle") }.tag(AppTab.passport)
+                PassportView().tabItem { Label("Passport", image: "passport") }.tag(AppTab.passport)
                 SearchFlightsView().tabItem { Label("Search", systemImage: "magnifyingglass") }.tag(AppTab.search)
             }
         }

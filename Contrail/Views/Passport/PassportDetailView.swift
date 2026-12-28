@@ -31,6 +31,7 @@ struct PassportDetailView: View {
             ScrollView {
                 VStack(spacing: 0) {
                     PassportPage(stats: stats, year: year, showsMap: true)
+                        .holographic(lean: 2, cornerRadius: 28, topOnly: true)
                         .padding(.top, 4)
                     ScrollChevron()
                         .background(PassportPalette.purpleDeep)
@@ -53,7 +54,7 @@ struct PassportDetailView: View {
             ReportHeader(years: years, year: $year, pillFill: Color.white.opacity(0.12),
                          onClose: { dismiss() },
                          onShare: { Sharer.share(PassportPage(stats: stats, year: year, showsMap: true).background(PassportPalette.purple)) }) {
-                Label("Contrail Passport", systemImage: "airplane")
+                Label("Contrail Passport", image: "passport")
                     .font(.title3.weight(.bold))
                     .labelStyle(.titleOnly)
             }
@@ -407,8 +408,7 @@ struct PassportPage: View {
                         Text("\(year.map(String.init) ?? "MY") CONTRAIL PASSPORT")
                             .font(.title3.weight(.medium))
                             .lineLimit(1).minimumScaleFactor(0.6)
-                        Label("PASSPORT • PASS • PASAPORTE", systemImage: "person.text.rectangle.fill")
-                            .font(.headline)
+                        PassportKindLine(font: .headline)
                             .foregroundStyle(.white.opacity(0.55))
                     }
                     Spacer()
@@ -416,7 +416,8 @@ struct PassportPage: View {
                         .fill(LinearGradient(colors: [Color(red: 0.95, green: 0.8, blue: 0.95), Color(red: 0.7, green: 0.8, blue: 1)],
                                              startPoint: .topLeading, endPoint: .bottomTrailing))
                         .frame(width: 40, height: 40)
-                        .overlay(Image(systemName: "airplane").font(.title3.weight(.semibold)).foregroundStyle(.white).rotationEffect(.degrees(-30)))
+                        .overlay(EPassportSymbol().fill(.white).frame(width: 26, height: 15))
+                        .accessibilityLabel("Biometric passport")
                 }
                 PassportFigures(stats: stats)
                 MachineReadableZone(stats: stats, year: year)

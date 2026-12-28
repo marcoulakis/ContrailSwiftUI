@@ -83,18 +83,35 @@ struct AirlineMark: View {
     }
 }
 
+/// Round country flag icon (bundled circle-flags, MIT), a globe when the
+/// country is unknown.
+struct CountryFlag: View {
+    let code: String?
+    var size: CGFloat = 40
+
+    var body: some View {
+        Group {
+            if let code, code.count == 2, let image = UIImage(named: "flag-\(code.lowercased())") {
+                Image(uiImage: image).resizable().interpolation(.high).scaledToFit()
+            } else {
+                Image(systemName: "globe")
+                    .font(.system(size: size * 0.55))
+                    .foregroundStyle(.secondary)
+                    .frame(width: size, height: size)
+                    .background(Color(.tertiarySystemFill), in: Circle())
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
 /// Country flag in a circle, for airport rows.
 struct AirportFlag: View {
     let airport: AirportInfo
     var size: CGFloat = 40
 
-    var body: some View {
-        Text(airport.flag)
-            .font(.system(size: size * 0.62))
-            .frame(width: size, height: size)
-            .background(Color(.tertiarySystemFill), in: Circle())
-            .accessibilityHidden(true)
-    }
+    var body: some View { CountryFlag(code: airport.countryCode, size: size) }
 }
 
 extension FlightSnapshot {
