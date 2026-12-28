@@ -49,13 +49,13 @@ struct PassportDetailView: View {
             }
             .modifier(DebugScrollTarget(proxy: proxy))
         }
-        // Wide letters, like airport signage and boarding passes.
-        .fontWidth(.expanded)
+        // Tall, narrow letters, like departure boards.
+        .fontWidth(.condensed)
         .background(PassportPalette.page.ignoresSafeArea())
         .safeAreaInset(edge: .top, spacing: 0) {
             ReportHeader(years: years, year: $year, pillFill: Color.white.opacity(0.12),
                          onClose: { dismiss() },
-                         onShare: { Sharer.share(PassportPage(stats: stats, year: year, showsMap: true).fontWidth(.expanded).background(PassportPalette.purple)) }) {
+                         onShare: { Sharer.share(PassportPage(stats: stats, year: year, showsMap: true).fontWidth(.condensed).background(PassportPalette.purple)) }) {
                 Label("Contrail Passport", image: "passport")
                     .font(.title3.weight(.bold))
                     .labelStyle(.titleOnly)
@@ -208,7 +208,7 @@ struct PassportDetailView: View {
     private func figure<V: View>(_ title: String, _ value: V) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.body).foregroundStyle(.white.opacity(0.55))
-            value.font(.system(size: 24, weight: .semibold)).monospacedDigit()
+            value.font(.system(size: 26, weight: .light)).monospacedDigit()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -449,14 +449,14 @@ struct PassportFigures: View {
     @AppStorage(SettingsKeys.units) private var units: DistanceUnit = .miles
 
     var body: some View {
-        Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 26) {
+        Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 26) {
             GridRow {
                 cell("FLIGHTS", Text("\(stats.flightCount)"))
                 cell("FLIGHT DISTANCE", Text(units.format(km: stats.distanceKm)))
                     .gridCellColumns(2)
             }
             GridRow {
-                cell("FLIGHT TIME", DurationText(seconds: stats.flightSeconds, size: 26))
+                cell("FLIGHT TIME", DurationText(seconds: stats.flightSeconds, size: 34, weight: .light))
                 cell("AIRPORTS", Text("\(stats.airports.count)"))
                 cell("AIRLINES", Text("\(stats.airlines.count)"))
             }
@@ -466,7 +466,7 @@ struct PassportFigures: View {
     private func cell<V: View>(_ title: String, _ value: V) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.body).foregroundStyle(.white.opacity(0.6)).lineLimit(1).minimumScaleFactor(0.7)
-            value.font(.system(size: 32, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.5)
+            value.font(.system(size: 36, weight: .light)).lineLimit(1).minimumScaleFactor(0.5)
         }
     }
 }

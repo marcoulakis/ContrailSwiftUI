@@ -211,6 +211,7 @@ struct BigFigure: View {
 struct DurationText: View {
     let seconds: TimeInterval
     var size: CGFloat = 24
+    var weight: Font.Weight = .semibold
 
     var body: some View {
         let total = Int((seconds / 60).rounded())
@@ -218,10 +219,10 @@ struct DurationText: View {
         let unit = Font.system(size: size * 0.8, weight: .regular)
         Group {
             if h > 0 {
-                Text("\(h)").font(.system(size: size, weight: .semibold)) + Text("h ").font(unit).foregroundStyle(.white.opacity(0.55))
-                    + Text("\(m)").font(.system(size: size, weight: .semibold)) + Text("m").font(unit).foregroundStyle(.white.opacity(0.55))
+                Text("\(h)").font(.system(size: size, weight: weight)) + Text("h ").font(unit).foregroundStyle(.white.opacity(0.55))
+                    + Text("\(m)").font(.system(size: size, weight: weight)) + Text("m").font(unit).foregroundStyle(.white.opacity(0.55))
             } else {
-                Text("\(m)").font(.system(size: size, weight: .semibold)) + Text("m").font(unit).foregroundStyle(.white.opacity(0.55))
+                Text("\(m)").font(.system(size: size, weight: weight)) + Text("m").font(unit).foregroundStyle(.white.opacity(0.55))
             }
         }
         .monospacedDigit()
