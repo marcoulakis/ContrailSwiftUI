@@ -31,7 +31,7 @@ struct PassportDetailView: View {
             ScrollView {
                 VStack(spacing: 0) {
                     PassportPage(stats: stats, year: year, showsMap: true)
-                        .holographic(lean: 2, cornerRadius: 28, topOnly: true)
+                        .holographic(cornerRadius: 28, topOnly: true)
                         .padding(.top, 4)
                     ScrollChevron()
                         .background(PassportPalette.purpleDeep)
@@ -49,11 +49,13 @@ struct PassportDetailView: View {
             }
             .modifier(DebugScrollTarget(proxy: proxy))
         }
+        // Wide letters, like airport signage and boarding passes.
+        .fontWidth(.expanded)
         .background(PassportPalette.page.ignoresSafeArea())
         .safeAreaInset(edge: .top, spacing: 0) {
             ReportHeader(years: years, year: $year, pillFill: Color.white.opacity(0.12),
                          onClose: { dismiss() },
-                         onShare: { Sharer.share(PassportPage(stats: stats, year: year, showsMap: true).background(PassportPalette.purple)) }) {
+                         onShare: { Sharer.share(PassportPage(stats: stats, year: year, showsMap: true).fontWidth(.expanded).background(PassportPalette.purple)) }) {
                 Label("Contrail Passport", image: "passport")
                     .font(.title3.weight(.bold))
                     .labelStyle(.titleOnly)
@@ -447,14 +449,14 @@ struct PassportFigures: View {
     @AppStorage(SettingsKeys.units) private var units: DistanceUnit = .miles
 
     var body: some View {
-        Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 26) {
+        Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 26) {
             GridRow {
                 cell("FLIGHTS", Text("\(stats.flightCount)"))
                 cell("FLIGHT DISTANCE", Text(units.format(km: stats.distanceKm)))
                     .gridCellColumns(2)
             }
             GridRow {
-                cell("FLIGHT TIME", DurationText(seconds: stats.flightSeconds, size: 32))
+                cell("FLIGHT TIME", DurationText(seconds: stats.flightSeconds, size: 26))
                 cell("AIRPORTS", Text("\(stats.airports.count)"))
                 cell("AIRLINES", Text("\(stats.airlines.count)"))
             }

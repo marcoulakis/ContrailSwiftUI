@@ -2,35 +2,39 @@
 //  Holographic.swift
 //  Contrail
 //
-//  Holographic foil, like a banknote or a scratch ticket: an iridescent
-//  rainbow over a guilloché pattern that shifts as the phone tilts (and
-//  drifts slowly on its own), with a soft shine and a slight 3D lean.
+//  Holographic foil, like a banknote or a scratch ticket: rainbow bands
+//  over a guilloché pattern that sweep across as the phone tilts, and a
+//  highlight that moves like light reflecting off the page.
 //
 
 import SwiftUI
 import CoreMotion
 
-/// Device tilt, shared by every foil on screen.
+/// How far the phone has tilted from the way it's being held, shared by
+/// every foil on screen. The neutral pose follows the hand slowly, so
+/// any grip is "flat" and only the movement changes the foil.
 @MainActor @Observable
 final class TiltMotion {
     static let shared = TiltMotion()
     private let manager = CMMotionManager()
-    /// Left/right and toward/away, each -1...1.
-    private(set) var roll: Double = 0
-    private(set) var pitch: Double = 0
+    /// Left/right and toward/away, roughly -1...1, smoothed.
+    private(set) var x: Double = 0
+    private(set) var y: Double = 0
+    /// False on the simulator or without a gyro: the foil drifts on its own.
+    private(set) var available = false
     private var users = 0
+    private var rest: (x: Double, y: Double)?
+    private var raw: (x: Double, y: Double) = (0, 0)
 
     func start() {
         users += 1
         guard users == 1, manager.isDeviceMotionAvailable else { return }
+        available = true
+        rest = nil
         manager.deviceMotionUpdateInterval = 1.0 / 60
         manager.startDeviceMotionUpdates(to: .main) { [weak self] motion, _ in
-            guard let a = motion?.attitude else { return }
-            MainActor.assumeIsolated {
-                // Phones are usually held ~40° from flat: that's the rest pose.
-                self?.roll = max(-1, min(1, a.roll / 0.7))
-                self?.pitch = max(-1, min(1, (a.pitch - 0.7) / 0.7))
-            }
+            guard let g = motion?.gravity else { return }
+            MainActor.assumeIsolated { self?.update(gx: g.x, gy: g.y) }
         }
     }
 
@@ -38,12 +42,24 @@ final class TiltMotion {
         users = max(0, users - 1)
         if users == 0 { manager.stopDeviceMotionUpdates() }
     }
+
+    private func update(gx: Double, gy: Double) {
+        guard var r = rest else { rest = (gx, gy); return }
+        // The neutral pose catches up over ~4 s, so holding still recenters.
+        r.x += (gx - r.x) * 0.004
+        r.y += (gy - r.y) * 0.004
+        rest = r
+        // Light smoothing takes the jitter out without feeling laggy.
+        raw.x += ((gx - r.x) - raw.x) * 0.25
+        raw.y += ((gy - r.y) - raw.y) * 0.25
+        // ~20° of tilt is a full sweep; tanh eases into the ends.
+        x = tanh(raw.x / 0.35)
+        y = tanh(raw.y / 0.35)
+    }
 }
 
 struct Holographic: ViewModifier {
     var intensity: Double = 1
-    /// Degrees the view leans at full tilt.
-    var lean: Double = 3
     var cornerRadius: CGFloat = 0
     /// Round only the top corners (a page that continues below).
     var topOnly = false
@@ -53,9 +69,17 @@ struct Holographic: ViewModifier {
     func body(content: Content) -> some View {
         content
             .overlay {
-                TimelineView(.animation(paused: reduceMotion)) { ctx in
-                    let t = ctx.date.timeIntervalSinceReferenceDate
-                    HoloFoil(x: motion.roll + 0.45 * sin(t * 0.5), y: motion.pitch + 0.45 * cos(t * 0.37))
+                Group {
+                    if reduceMotion {
+                        HoloFoil(x: 0.2, y: -0.1)
+                    } else if motion.available {
+                        HoloFoil(x: motion.x, y: motion.y)
+                    } else {
+                        TimelineView(.animation) { ctx in
+                            let t = ctx.date.timeIntervalSinceReferenceDate
+                            HoloFoil(x: 0.6 * sin(t * 0.45), y: 0.4 * sin(t * 0.31))
+                        }
+                    }
                 }
                 .opacity(intensity)
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: cornerRadius, bottomLeadingRadius: topOnly ? 0 : cornerRadius,
@@ -64,16 +88,14 @@ struct Holographic: ViewModifier {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
-            .rotation3DEffect(.degrees(reduceMotion ? 0 : motion.roll * lean), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
-            .rotation3DEffect(.degrees(reduceMotion ? 0 : -motion.pitch * lean), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
             .onAppear { motion.start() }
             .onDisappear { motion.stop() }
     }
 }
 
 extension View {
-    func holographic(intensity: Double = 1, lean: Double = 3, cornerRadius: CGFloat = 0, topOnly: Bool = false) -> some View {
-        modifier(Holographic(intensity: intensity, lean: lean, cornerRadius: cornerRadius, topOnly: topOnly))
+    func holographic(intensity: Double = 1, cornerRadius: CGFloat = 0, topOnly: Bool = false) -> some View {
+        modifier(Holographic(intensity: intensity, cornerRadius: cornerRadius, topOnly: topOnly))
     }
 }
 
@@ -82,26 +104,29 @@ struct HoloFoil: View {
     let x: Double
     let y: Double
 
-    private static let rainbow: [Color] = [
+    private static let band: [Color] = [
         Color(red: 1, green: 0.45, blue: 0.75), Color(red: 1, green: 0.85, blue: 0.45), Color(red: 0.5, green: 1, blue: 0.7),
-        Color(red: 0.4, green: 0.85, blue: 1), Color(red: 0.6, green: 0.5, blue: 1), Color(red: 1, green: 0.45, blue: 0.75),
-        Color(red: 1, green: 0.85, blue: 0.45), Color(red: 0.4, green: 0.85, blue: 1),
+        Color(red: 0.4, green: 0.85, blue: 1), Color(red: 0.6, green: 0.5, blue: 1),
     ]
+    /// Three repeats, so tilting sweeps several bands across the page.
+    private static let rainbow = band + band + band + [band[0]]
 
     var body: some View {
+        let m = min(1, hypot(x, y))
+        // Bands slide diagonally, faster than the highlight: that
+        // difference is what makes it read as foil, not a gradient.
         let rainbow = LinearGradient(colors: Self.rainbow,
-                                     startPoint: UnitPoint(x: -0.6 + x * 0.6, y: -0.4 + y * 0.5),
-                                     endPoint: UnitPoint(x: 1.6 + x * 0.6, y: 1.4 + y * 0.5))
+                                     startPoint: UnitPoint(x: -1 + x * 0.9, y: -1 + y * 0.9),
+                                     endPoint: UnitPoint(x: 2 + x * 0.9, y: 2 + y * 0.9))
         ZStack {
-            // A light iridescent wash over everything…
-            rainbow.opacity(0.16)
-            // …brighter where the engraved lines are.
-            rainbow.mask(Guilloche()).opacity(0.55)
-            // A shine band sliding across with the tilt.
-            LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: .white.opacity(0.35), location: 0.5),
-                                   .init(color: .clear, location: 0.65)],
-                           startPoint: UnitPoint(x: -0.5 + x * 0.9, y: 0), endPoint: UnitPoint(x: 1.5 + x * 0.9, y: 1))
+            rainbow.opacity(0.08 + 0.1 * m)
+            rainbow.mask(Guilloche()).opacity(0.3 + 0.4 * m)
+            // Light reflecting off the page moves against the tilt.
+            RadialGradient(colors: [.white.opacity(0.18 + 0.22 * m), .clear],
+                           center: UnitPoint(x: 0.5 - x * 0.7, y: 0.35 - y * 0.7),
+                           startRadius: 0, endRadius: 280)
         }
+        .hueRotation(.degrees((x - y) * 40))
         .blendMode(.screen)
     }
 }

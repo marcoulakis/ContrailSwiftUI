@@ -372,6 +372,8 @@ struct PassportKindLine: View {
             Text("PASSPORT • PASS • PASAPORTE")
         }
         .font(font)
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
         .accessibilityElement(children: .combine)
     }
 }

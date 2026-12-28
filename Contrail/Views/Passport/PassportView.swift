@@ -46,6 +46,7 @@ struct PassportView: View {
                         PassportCard(stats: stats, year: year,
                                      onShare: { sharePassport(year: year) },
                                      onOpen: { open(.passport, year: year) })
+                            .fontWidth(.expanded)
                         DelayCard(stats: stats,
                                   onShare: { Sharer.share(DelayHero(stats: stats, year: year).background(PassportPalette.red)) },
                                   onOpen: { open(.delays, year: year) })
@@ -104,7 +105,7 @@ struct PassportView: View {
 
     private func sharePassport(year: Int?) {
         let list = year.map { y in past.filter { Calendar.current.component(.year, from: $0.departureDate) == y } } ?? past
-        Sharer.share(PassportPage(stats: PassportStats(snapshots: list.map(\.snapshot)), year: year, showsMap: true)
+        Sharer.share(PassportPage(stats: PassportStats(snapshots: list.map(\.snapshot)), year: year, showsMap: true).fontWidth(.expanded)
             .background(PassportPalette.purple))
     }
 
@@ -249,12 +250,12 @@ private struct PassportCard: View {
                            startPoint: .top, endPoint: .bottom),
             in: RoundedRectangle(cornerRadius: 24, style: .continuous)
         )
-        .holographic(intensity: 0.8, lean: 4, cornerRadius: 24)
+        .holographic(intensity: 0.8, cornerRadius: 24)
     }
 
     private func figure(_ title: String, _ value: String, sub: String?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.headline).foregroundStyle(.white.opacity(0.6)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(title).font(.headline).foregroundStyle(.white.opacity(0.6)).lineLimit(1).minimumScaleFactor(0.5)
             Text(value).font(.system(size: 29, weight: .bold)).lineLimit(1).minimumScaleFactor(0.5)
             if let sub { Text(sub).font(.body).foregroundStyle(.white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.7) }
         }
