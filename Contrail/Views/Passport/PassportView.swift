@@ -113,7 +113,7 @@ struct PassportView: View {
             Text("Past Flights").id("past").font(.title2.weight(.bold)).padding(.top, 24).padding(.bottom, 8)
             ForEach(list, id: \.key) { flight in
                 NavigationLink(value: flight.key) {
-                    FlightRow(flight: flight).padding(.vertical, 10).contentShape(Rectangle())
+                    FlightRow(flight: flight).padding(.vertical, 10).contentShape(Rectangle()).id(flight.flightNumber)
                 }
                 .buttonStyle(.plain)
                 Divider()

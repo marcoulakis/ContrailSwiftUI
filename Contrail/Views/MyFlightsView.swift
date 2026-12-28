@@ -118,7 +118,7 @@ struct FlightRow: View {
         let s = flight.snapshot
         TimelineView(.periodic(from: .now, by: 30)) { ctx in
             HStack(alignment: .center, spacing: 12) {
-                countdown(s, now: ctx.date)
+                countdown(s, now: ctx.date, notBoarded: flight.notBoarded)
                     .frame(width: 58)
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
@@ -149,16 +149,20 @@ struct FlightRow: View {
 
     /// Big number + unit until departure; a status icon once the flight is under way or done.
     @ViewBuilder
-    private func countdown(_ s: FlightSnapshot, now: Date) -> some View {
+    private func countdown(_ s: FlightSnapshot, now: Date, notBoarded: Bool = false) -> some View {
         let phase = s.livePhase(at: now)
-        if let (symbol, label) = Self.phaseBadge(phase) {
+        // Not boarded: the flight went without you, once it has left.
+        let skipped = notBoarded && phase != .upcoming && phase != .canceled
+        if let (symbol, label) = skipped ? ("person.slash", "NOT\nBOARDED") : Self.phaseBadge(phase) {
             VStack(spacing: 5) {
                 Image(systemName: symbol)
                     .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(skipped ? Color.orange : Color.primary)
                     .frame(width: 34, height: 34)
-                    .background(Color(.tertiarySystemFill), in: Circle())
+                    .background(skipped ? Color.orange.opacity(0.15) : Color(.tertiarySystemFill), in: Circle())
                 Text(label).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2).minimumScaleFactor(0.7)
             }
         } else {
             let (value, unit) = Self.countdownParts(to: s.departure.best ?? s.serviceDate, now: now, status: s.status)
