@@ -65,13 +65,13 @@ struct DelayReportView: View {
         let total = Double(max(1, s.bucketTotal))
         return ReportSection(title: "My Performance", share: { Sharer.share(performance(s).background(PassportPalette.page)) }) {
             VStack(alignment: .leading, spacing: 4) {
-                BigFigure(value: PassportFormat.minutes(m), caption: m < 0 ? "early" : m == 0 ? "on time" : "late", size: 52)
-                Text("cumulative arrival performance").font(.title3).foregroundStyle(.white.opacity(0.55))
+                BigFigure(value: PassportFormat.minutes(m), caption: m < 0 ? "early" : m == 0 ? "on time" : "late", size: 40)
+                Text("cumulative arrival performance").font(.body).foregroundStyle(.white.opacity(0.55))
             }
             VStack(spacing: 14) {
                 ForEach(PassportStats.Bucket.allCases) { b in
                     HStack(spacing: 16) {
-                        Text(b.title).font(.body.weight(.semibold)).lineLimit(1).frame(width: 112, alignment: .leading)
+                        Text(b.title).font(.subheadline.weight(.semibold)).lineLimit(1).frame(width: 100, alignment: .leading)
                         GeometryReader { g in
                             ZStack(alignment: .leading) {
                                 Capsule().fill(Color.white.opacity(0.08))
@@ -81,7 +81,7 @@ struct DelayReportView: View {
                                 }
                             }
                         }
-                        .frame(height: 20)
+                        .frame(height: 14)
                     }
                 }
             }
@@ -91,8 +91,8 @@ struct DelayReportView: View {
 
     private func airlines(_ s: PassportStats) -> some View {
         ReportSection(title: "Airline Performance", share: { Sharer.share(airlines(s).background(PassportPalette.page)) }) {
-            BigFigure(value: PassportFormat.percent(s.lateArrivalShare), caption: "late arrivals", size: 52)
-            VStack(spacing: 22) {
+            BigFigure(value: PassportFormat.percent(s.lateArrivalShare), caption: "late arrivals", size: 40)
+            VStack(spacing: 16) {
                 ForEach(s.airlineLate) { a in
                     shareRow(part: a.part, of: a.count) {
                         AirlineLogo(code: a.key, size: 22)
@@ -106,8 +106,8 @@ struct DelayReportView: View {
 
     private func airports(_ s: PassportStats) -> some View {
         ReportSection(title: "Airport Performance", share: { Sharer.share(airports(s).background(PassportPalette.page)) }) {
-            BigFigure(value: PassportFormat.percent(s.lateDepartureShare), caption: "late departures", size: 52)
-            VStack(spacing: 22) {
+            BigFigure(value: PassportFormat.percent(s.lateDepartureShare), caption: "late departures", size: 40)
+            VStack(spacing: 16) {
                 ForEach(s.airportLate) { a in
                     shareRow(part: a.part, of: a.count) {
                         if !a.label.isEmpty { FlagCircle(code: a.label, size: 22) }
@@ -140,7 +140,7 @@ struct DelayReportView: View {
 
     private func arrivals(_ s: PassportStats) -> some View {
         ReportSection(title: "Arrival Delays", share: { Sharer.share(arrivals(s).background(PassportPalette.page)) }) {
-            BigFigure(value: "\(s.delayedCount)", caption: "total", size: 52)
+            BigFigure(value: "\(s.delayedCount)", caption: "total", size: 40)
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 16) {
                 ForEach(s.delays) { d in
                     GridRow {
@@ -167,14 +167,14 @@ struct DelayHero: View {
 
     var body: some View {
         let s = stats
-        VStack(alignment: .leading, spacing: 34) {
+        VStack(alignment: .leading, spacing: 26) {
             VStack(spacing: 10) {
                 HStack(spacing: 14) {
                     RoundedRectangle(cornerRadius: 6).fill(PassportPalette.yellow).frame(width: 28, height: 28)
                         .overlay(Image(systemName: "airplane.arrival").font(.headline).foregroundStyle(PassportPalette.redTop))
                     Spacer()
                     Text("\(year.map(String.init) ?? "All-Time") Delay Report")
-                        .font(.title.weight(.bold))
+                        .font(.title3.weight(.bold))
                         .foregroundStyle(PassportPalette.yellow)
                         .lineLimit(1).minimumScaleFactor(0.6)
                 }
@@ -182,8 +182,8 @@ struct DelayHero: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(PassportFormat.percent(s.delayedShare)).font(.system(size: 55, weight: .bold))
-                Text("My flights delayed").font(.largeTitle.weight(.bold))
+                Text(PassportFormat.percent(s.delayedShare)).font(.system(size: 44, weight: .bold))
+                Text("My flights delayed").font(.title2.weight(.bold))
                 Text("\(s.delayedCount) of my \(s.arrivals) flight\(s.arrivals == 1 ? "" : "s") arrived later than scheduled")
                     .font(.body)
                     .foregroundStyle(Color(red: 1, green: 0.55, blue: 0.5))
@@ -192,7 +192,7 @@ struct DelayHero: View {
             VStack(alignment: .leading, spacing: 10) {
                 SplitFlap(text: s.minutesLost >= 1000 ? "\(s.minutesLost / 60)HRS" : "\(s.minutesLost)MIN",
                           bright: s.minutesLost >= 1000 ? "\(s.minutesLost / 60)".count : "\(s.minutesLost)".count)
-                Text("Lost to Delays").font(.largeTitle.weight(.bold))
+                Text("Lost to Delays").font(.title2.weight(.bold))
                 if s.delayedCount > 0 {
                     Text("Delayed flights averaged \(PassportFormat.minutes(s.averageDelay)) late")
                         .font(.body).foregroundStyle(.white.opacity(0.6))
@@ -201,7 +201,7 @@ struct DelayHero: View {
 
             if let worst = s.worstDelay {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("Worst Delay").font(.largeTitle.weight(.bold))
+                    Text("Worst Delay").font(.title2.weight(.bold))
                     LEDBoard(cells: ["\(worst.minutes) MIN", worst.flight.number.replacingOccurrences(of: " ", with: ""),
                                      "\(worst.flight.departure.airport.code)-\(worst.flight.arrival.airport.code)"])
                 }
@@ -209,7 +209,7 @@ struct DelayHero: View {
 
             if let airline = s.airlineLateMinutes.first {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Worst Airline").font(.largeTitle.weight(.bold))
+                    Text("Worst Airline").font(.title2.weight(.bold))
                     Text("\(airline.label) • \(PassportFormat.minutes(airline.count)) late in total")
                         .font(.body).foregroundStyle(.white.opacity(0.6))
                     WorstAirlineBars(items: Array(s.airlineLateMinutes.prefix(4)))
@@ -237,13 +237,12 @@ struct SplitFlap: View {
                                              startPoint: .top, endPoint: .bottom))
                         .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.black.opacity(0.6), lineWidth: 2))
                     Text(String(ch))
-                        .font(.system(size: 46, weight: .heavy, design: .rounded))
+                        .font(.system(size: 34, weight: .heavy, design: .rounded))
                         .foregroundStyle(i < bright ? Color.white : Color.white.opacity(0.28))
                         .minimumScaleFactor(0.4)
                     Rectangle().fill(Color.black.opacity(0.55)).frame(height: 2)
                 }
-                .frame(maxWidth: 58)
-                .aspectRatio(0.72, contentMode: .fit)
+                .frame(width: 40, height: 54)
             }
         }
         .accessibilityLabel(text)
@@ -261,7 +260,7 @@ struct LEDBoard: View {
                     .foregroundStyle(i == 0 ? Color.white.opacity(0.9) : PassportPalette.yellow)
             }
         }
-        .font(.system(size: 22, weight: .bold, design: .monospaced))
+        .font(.system(size: 17, weight: .bold, design: .monospaced))
         .lineLimit(1)
         .minimumScaleFactor(0.5)
         .padding(.horizontal, 18)
@@ -281,21 +280,24 @@ struct WorstAirlineBars: View {
         GeometryReader { g in
             HStack(alignment: .bottom, spacing: 6) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { i, a in
-                    let w = max(60, (g.size.width - Double(items.count - 1) * 6) * Double(a.count) / total)
+                    // Each bar gets a minimum, the rest is shared by minutes, so they always fit.
+                    let avail = g.size.width - Double(items.count - 1) * 6
+                    let extra = avail - 52 * Double(items.count)
+                    let w = extra > 0 ? 52 + extra * Double(a.count) / total : avail / Double(items.count)
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 8) {
-                            Rectangle().fill(PassportPalette.late).frame(width: 3, height: 36)
-                            Text(PassportFormat.minutes(a.count)).font(.title3.weight(.semibold)).foregroundStyle(PassportPalette.late)
+                            Rectangle().fill(PassportPalette.late).frame(width: 3, height: 28)
+                            Text(PassportFormat.minutes(a.count)).font(.headline).foregroundStyle(PassportPalette.late)
                                 .lineLimit(1).minimumScaleFactor(0.6)
                         }
                         Spacer(minLength: 20)
                         Rectangle().fill(i == 0 ? PassportPalette.late : Color(red: 0.78, green: 0.22, blue: 0.17))
-                            .frame(height: 80)
+                            .frame(height: 64)
                             .overlay {
                                 if i == 0 {
                                     TailImage(airline: a.key)
                                 } else {
-                                    Text(a.key).font(.title2.weight(.bold)).foregroundStyle(.white.opacity(0.85))
+                                    Text(a.key).font(.title3.weight(.bold)).foregroundStyle(.white.opacity(0.85))
                                 }
                             }
                             .clipped()
@@ -304,7 +306,7 @@ struct WorstAirlineBars: View {
                 }
             }
         }
-        .frame(height: 160)
+        .frame(height: 130)
     }
 }
 
