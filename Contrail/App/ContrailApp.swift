@@ -24,6 +24,10 @@ struct ContrailApp: App {
         if CommandLine.arguments.contains("-seedDemo") {
             Self.seedDemo(container.mainContext)
         }
+        // `-seedHistory` adds simulated past flights for the Passport.
+        if CommandLine.arguments.contains("-seedHistory") {
+            PreviewData.insertSampleHistory(into: container.mainContext)
+        }
         #endif
     }
 
@@ -105,9 +109,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 @Observable
 final class AppState {
     var selectedTab: AppTab = .flights
-    /// Navigation paths of the My Flights and Logbook tabs (flight keys).
+    /// Navigation paths of the My Flights and Passport tabs (flight keys).
     var flightsPath: [String] = []
-    var logbookPath: [String] = []
+    var passportPath: [String] = []
     var showingSettings = false
     /// The airport screen open over the tabs, if any.
     var airport: AirportInfo?
@@ -124,7 +128,7 @@ final class AppState {
     var focusedKey: String? {
         switch selectedTab {
         case .flights: flightsPath.last
-        case .logbook: logbookPath.last
+        case .passport: passportPath.last
         case .search: nil
         }
     }
@@ -158,5 +162,5 @@ final class AppState {
 }
 
 enum AppTab: Hashable {
-    case flights, logbook, search
+    case flights, passport, search
 }

@@ -123,6 +123,13 @@ actor FlightInsights {
         }
     }
 
+    /// Aircraft details already fetched for a flight, without spending quota.
+    func cachedAircraft(registration reg: String) -> AircraftDetails? {
+        let key = "aircraft.\(reg)"
+        guard let (_, data) = memory[key] ?? defaults.data(forKey: "insight.\(key)").flatMap(Self.unwrap) else { return nil }
+        return (try? JSONDecoder().decode(AircraftDetails?.self, from: data)) ?? nil
+    }
+
     func inbound(for s: FlightSnapshot) async throws -> InboundLeg? {
         guard let reg = s.registration, let dep = s.departure.scheduled else { return nil }
         let day = Self.localDay(dep, s.departure.airport.timeZone)

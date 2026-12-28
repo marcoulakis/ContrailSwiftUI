@@ -122,7 +122,7 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .confirmationDialog("Add 12 simulated past flights to your Logbook?", isPresented: $confirmingSample, titleVisibility: .visible) {
+            .confirmationDialog("Add 12 simulated past flights to your Passport?", isPresented: $confirmingSample, titleVisibility: .visible) {
                 Button("Add Sample Flights") { PreviewData.insertSampleHistory(into: context) }
             }
         }

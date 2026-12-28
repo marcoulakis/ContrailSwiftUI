@@ -3,7 +3,7 @@
 //  Contrail
 //
 //  A full-screen map with a sheet floating over it. The sheet holds a native
-//  TabView: My Flights, Logbook and Search. On iOS 26+ the sheet and tab bar
+//  TabView: My Flights, Passport and Search. On iOS 26+ the sheet and tab bar
 //  are Liquid Glass, Search is the separate round glass button, and a live
 //  flight rides above the tab bar as an accessory.
 //
@@ -74,14 +74,14 @@ struct RootView: View {
         if #available(iOS 18.0, *) {
             TabView(selection: $appState.selectedTab) {
                 Tab("My Flights", systemImage: "airplane", value: AppTab.flights) { MyFlightsView() }
-                Tab("Logbook", systemImage: "book.closed", value: AppTab.logbook) { LogbookView() }
+                Tab("Passport", systemImage: "person.text.rectangle", value: AppTab.passport) { PassportView() }
                 Tab("Search", systemImage: "magnifyingglass", value: AppTab.search, role: .search) { SearchFlightsView() }
             }
             .modifier(LiquidGlassTabBar(liveFlight: liveFlight) { appState.open($0) })
         } else {
             TabView(selection: $appState.selectedTab) {
                 MyFlightsView().tabItem { Label("My Flights", systemImage: "airplane") }.tag(AppTab.flights)
-                LogbookView().tabItem { Label("Logbook", systemImage: "book.closed") }.tag(AppTab.logbook)
+                PassportView().tabItem { Label("Passport", systemImage: "person.text.rectangle") }.tag(AppTab.passport)
                 SearchFlightsView().tabItem { Label("Search", systemImage: "magnifyingglass") }.tag(AppTab.search)
             }
         }
@@ -91,7 +91,7 @@ struct RootView: View {
     private var mapFlights: [TrackedFlight] {
         if let key = appState.focusedKey, let flight = flights.first(where: { $0.key == key }) { return [flight] }
         switch appState.selectedTab {
-        case .logbook: return flights.filter { $0.isPast() }
+        case .passport: return flights.filter { $0.isPast() }
         case .flights, .search: return flights.filter { !$0.isPast() }
         }
     }
@@ -105,7 +105,8 @@ struct RootView: View {
     #if DEBUG
     private func applyDebugArguments() {
         let args = CommandLine.arguments
-        if args.contains("-logbook") { appState.selectedTab = .logbook }
+        if args.contains("-passport") { appState.selectedTab = .passport }
+        if args.contains("-large") { appState.detent = .large }
         if args.contains("-openSearch") { appState.selectedTab = .search }
         if args.contains("-openFirst"), let key = flights.first(where: { !$0.isPast() })?.key { appState.open(key) }
     }

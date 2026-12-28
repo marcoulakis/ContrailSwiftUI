@@ -90,7 +90,7 @@ struct DataSettingsSection: View {
         _ = Keychain.set(nil, for: SettingsKeys.rapidAPIKey)
         if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
         appState.flightsPath = []
-        appState.logbookPath = []
+        appState.passportPath = []
         message = nil
         appState.showingSettings = false
     }

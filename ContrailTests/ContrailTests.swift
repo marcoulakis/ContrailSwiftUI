@@ -583,3 +583,48 @@ final class LiveryTests: XCTestCase {
         XCTAssertNil(AircraftModels.key(for: nil))
     }
 }
+
+final class PassportStatsTests: XCTestCase {
+    private func leg(_ from: (String, String), _ to: (String, String), dep: TimeInterval, minutes: Double, late: Int,
+                     airline: String = "A3") -> FlightSnapshot {
+        let d = Date(timeIntervalSince1970: 1_790_000_000 + dep)
+        let a = d.addingTimeInterval(minutes * 60)
+        return FlightSnapshot(number: "\(airline) 1", airline: AirlineInfo(name: airline, iata: airline), status: .arrived,
+                              departure: FlightEndpoint(airport: AirportInfo(iata: from.0, name: from.0, countryCode: from.1), scheduled: d),
+                              arrival: FlightEndpoint(airport: AirportInfo(iata: to.0, name: to.0, countryCode: to.1),
+                                                      scheduled: a, revised: a.addingTimeInterval(Double(late) * 60)),
+                              distanceKm: 500)
+    }
+
+    func testConnectionsCountOnceAndDelaysAddUp() {
+        let s = PassportStats(snapshots: [
+            leg(("SKG", "GR"), ("ATH", "GR"), dep: 0, minutes: 50, late: 20),
+            // Leaves ATH 3 hours later: one visit to ATH.
+            leg(("ATH", "GR"), ("MAD", "ES"), dep: 3 * 3600, minutes: 200, late: 5, airline: "IB"),
+            leg(("MAD", "ES"), ("PRG", "CZ"), dep: 4 * 86_400, minutes: 170, late: -14, airline: "IB"),
+        ])
+        XCTAssertEqual(s.flightCount, 3)
+        XCTAssertEqual(s.airports.first { $0.key == "ATH" }?.count, 1)
+        XCTAssertEqual(s.airports.first { $0.key == "MAD" }?.count, 2)
+        XCTAssertEqual(s.domestic, 1)
+        XCTAssertEqual(s.international, 2)
+        XCTAssertEqual(s.delayedCount, 2)
+        XCTAssertEqual(s.minutesLost, 25)
+        XCTAssertEqual(s.averageDelay, 12)
+        XCTAssertEqual(s.worstDelay?.minutes, 20)
+        XCTAssertEqual(s.cumulativeArrival, 11)
+        XCTAssertEqual(s.buckets[.early], 1)
+        XCTAssertEqual(s.buckets[.onTime], 1)
+        XCTAssertEqual(s.buckets[.late15], 1)
+        XCTAssertEqual(s.airlineLateMinutes.first?.key, "A3")
+        XCTAssertEqual(s.countries.first { $0.key == "GR" }?.count, 2)
+        XCTAssertEqual(s.regions.first { $0.region == .europe }?.visited, 3)
+        XCTAssertEqual(s.byDistance.count, 3)
+    }
+
+    func testYardsticks() {
+        XCTAssertEqual(PassportFormat.multiple(0.0315), PassportFormat.number(0.03, digits: 2))
+        XCTAssertEqual(Regions.region("TR"), .europe)
+        XCTAssertEqual(Regions.region("CL"), .southAmerica)
+    }
+}

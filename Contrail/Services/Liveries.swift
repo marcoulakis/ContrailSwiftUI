@@ -11,16 +11,21 @@
 //      200 → transparent PNG, nose to the left
 //      404 → no paint for that airline (the app shows its own plane)
 //
+//      GET /v1/livery?model={model key}&w={pixels}
+//      200 → the same aircraft unpainted (white), for type-only pictures
+//
 //  Model keys are the aircraft base names, e.g. "Airbus-A320neo" or
 //  "Boeing-787-9". Until that server exists, `MockLiveryProvider` serves the
-//  airline's A320neo from pictures bundled with the app.
+//  airline's A320neo (or the white base of any type) from pictures bundled
+//  with the app.
 //
 
 import UIKit
 
 struct LiveryRequest: Hashable {
     /// Brand IATA code: subsidiaries share the parent's paint ("JJ" → "LA").
-    var airline: String
+    /// Nil asks for the unpainted aircraft.
+    var airline: String?
     /// Aircraft base, or nil when the type isn't known.
     var model: String?
 }
@@ -29,13 +34,26 @@ protocol LiveryProvider: Sendable {
     func image(for request: LiveryRequest) async -> UIImage?
 }
 
-/// Stand-in for the upstream: one bundled picture per airline (A320neo),
-/// whatever the type.
+/// Stand-in for the upstream: one bundled painted picture per airline
+/// (A320neo), used for the A320 family or an unknown type; any other type
+/// comes back unpainted, so the shape is always right.
 struct MockLiveryProvider: LiveryProvider {
     func image(for request: LiveryRequest) async -> UIImage? {
-        guard let url = Bundle.main.url(forResource: "livery-\(request.airline)", withExtension: "png"),
-              let data = try? Data(contentsOf: url) else { return nil }
-        return UIImage(data: data, scale: 3)
+        let names: [String]
+        if let airline = request.airline {
+            let a320 = request.model.map { $0.hasPrefix("Airbus-A32") || $0.hasPrefix("Airbus-A319") } ?? true
+            names = (request.model.map { ["livery-\(airline)-\($0)"] } ?? [])
+                + (a320 ? ["livery-\(airline)"] : request.model.map { ["aircraft-\($0)"] } ?? [])
+        } else if let model = request.model {
+            names = ["aircraft-\(model)"]
+        } else {
+            return nil
+        }
+        for name in names {
+            if let url = Bundle.main.url(forResource: name, withExtension: "png"),
+               let data = try? Data(contentsOf: url) { return UIImage(data: data, scale: 3) }
+        }
+        return nil
     }
 }
 
@@ -48,6 +66,11 @@ enum Liveries {
     static func request(airline code: String?, aircraft: String?) -> LiveryRequest? {
         guard let code, !code.isEmpty else { return nil }
         return LiveryRequest(airline: Directory.brandCode(for: code), model: AircraftModels.key(for: aircraft))
+    }
+
+    /// The unpainted aircraft.
+    static func request(aircraft: String?) -> LiveryRequest? {
+        AircraftModels.key(for: aircraft).map { LiveryRequest(airline: nil, model: $0) }
     }
 
     static func cached(_ r: LiveryRequest) -> UIImage? { cache[r] }
@@ -89,6 +112,54 @@ enum AircraftModels {
         "atr42": "ATR-42-600", "dash8": "De-Havilland-Dash-8-Q400", "q400": "De-Havilland-Dash-8-Q400",
         "crj": "Bombardier-CRJ900", "md11": "McDonnell-Douglas-MD-11",
     ]
+
+    /// Overall length in meters, to draw types at their true relative size.
+    static func length(_ key: String) -> Double {
+        let table: [String: Double] = [
+            "ATR-42-600": 22.7, "ATR-72-600": 27.2, "Airbus-A220-100": 35, "Airbus-A220-300": 38.7,
+            "Airbus-A300-600": 54.1, "Airbus-A310-300": 46.7, "Airbus-A318": 31.4, "Airbus-A319": 33.8,
+            "Airbus-A319neo": 33.8, "Airbus-A320-200": 37.6, "Airbus-A320neo": 37.6, "Airbus-A321-200": 44.5,
+            "Airbus-A321LR": 44.5, "Airbus-A321XLR": 44.5, "Airbus-A321neo": 44.5, "Airbus-A330-200": 58.8,
+            "Airbus-A330-300": 63.7, "Airbus-A330-800neo": 58.8, "Airbus-A330-900neo": 63.7, "Airbus-A340-200": 59.4,
+            "Airbus-A340-300": 63.7, "Airbus-A340-500": 67.9, "Airbus-A340-600": 75.4, "Airbus-A350-1000": 73.8,
+            "Airbus-A350-900": 66.8, "Airbus-A380-800": 72.7, "Boeing-707-320B": 46.6, "Boeing-717-200": 37.8,
+            "Boeing-727-200": 46.7, "Boeing-737-300-classic": 33.4, "Boeing-737-600": 31.2, "Boeing-737-700": 33.6,
+            "Boeing-737-800": 39.5, "Boeing-737-900ER": 42.1, "Boeing-737-MAX-10": 43.8, "Boeing-737-MAX-7": 35.6,
+            "Boeing-737-MAX-8": 39.5, "Boeing-737-MAX-9": 42.2, "Boeing-747-200": 70.6, "Boeing-747-400": 70.7,
+            "Boeing-747-8": 76.3, "Boeing-757-200": 47.3, "Boeing-757-300": 54.4, "Boeing-767-200": 48.5,
+            "Boeing-767-300ER": 54.9, "Boeing-767-400ER": 61.4, "Boeing-777-200ER": 63.7, "Boeing-777-300ER": 73.9,
+            "Boeing-787-10": 68.3, "Boeing-787-8": 56.7, "Boeing-787-9": 62.8, "Bombardier-CRJ200": 26.8,
+            "Bombardier-CRJ700": 32.3, "Bombardier-CRJ900": 36.2, "De-Havilland-Dash-8-Q400": 32.8,
+            "Douglas-DC-8-63": 57.1, "Embraer-E170": 29.9, "Embraer-E175": 31.7, "Embraer-E190": 36.2,
+            "Embraer-E195": 38.7, "Embraer-ERJ-135": 26.3, "Embraer-ERJ-145": 29.9, "McDonnell-Douglas-DC-10": 55.5,
+            "McDonnell-Douglas-MD-11": 61.6, "McDonnell-Douglas-MD-82": 45.1,
+        ]
+        return table[key] ?? 40
+    }
+
+    /// Short label for a provider type name: "Boeing 737 MAX 8" → "B737 MAX 8",
+    /// "Airbus A321" → "A321", "Embraer 195" → "E195".
+    static func shortName(_ name: String) -> String {
+        var s = name.replacingOccurrences(of: " Dreamliner", with: "")
+        for (long, short) in [("Boeing ", "B"), ("Airbus ", ""), ("Embraer ERJ", "ERJ"), ("Embraer E", "E"), ("Embraer ", "E"),
+                              ("Bombardier ", ""), ("De Havilland Canada ", ""), ("McDonnell Douglas ", "")] where s.hasPrefix(long) {
+            s = short + s.dropFirst(long.count)
+            break
+        }
+        return s
+    }
+
+    /// Who built it, for "60% Airbus".
+    static func maker(_ name: String) -> String? {
+        let n = name.lowercased()
+        for (needle, maker) in [("airbus", "Airbus"), ("boeing", "Boeing"), ("embraer", "Embraer"), ("bombardier", "Bombardier"),
+                                ("atr", "ATR"), ("havilland", "De Havilland"), ("douglas", "McDonnell Douglas")] where n.contains(needle) {
+            return maker
+        }
+        if n.hasPrefix("a3") || n.hasPrefix("a2") { return "Airbus" }
+        if n.hasPrefix("7") || n.hasPrefix("b7") { return "Boeing" }
+        return nil
+    }
 
     private static let makers = ["mcdonnelldouglas", "dehavillandcanada", "dehavilland", "bombardier", "embraer",
                                  "airbus", "boeing", "douglas", "atr"]
